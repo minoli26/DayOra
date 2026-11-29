@@ -1,0 +1,19 @@
+name: E07 Reports & Analytics
+
+on:
+  push:
+    branches: [feature/E07-reports]
+  pull_request:
+    paths:
+      - backend/src/main/java/com/dayora/finance/report/**
+      - backend/src/test/java/com/dayora/finance/report/**
+      - frontend/src/features/reports/**
+  workflow_dispatch:
+
+jobs:
+  tests:
+    uses: ./.github/workflows/epic-tests.yml
+    with:
+      epic: E07
+      backend-package: com/dayora/finance/report
+      frontend-path: src/features/reports
