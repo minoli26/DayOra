@@ -1,0 +1,145 @@
+package com.dayora.common.storage;
+
+import com.dayora.common.config.DayoraProperties;
+import com.dayora.common.exception.BadRequestException;
+import com.dayora.common.exception.NotFoundException;
+import com.dayora.common.time.AppClock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * File storage on S3 / MinIO (E00-10).
+ * <ul>
+ *     <li>Uploads and downloads use short-lived presigned URLs, so file bytes never pass through the API.</li>
+ *     <li>Every key lives under {@code users/<userId>/}, and a user can only sign URLs for their own prefix.</li>
+ *     <li>Size and content-type limits are enforced before signing (and the size is part of the signature).</li>
+ * </ul>
+ */
+@Service
+public class StorageService {
+
+    private static final Logger log = LoggerFactory.getLogger(StorageService.class);
+    private static final Pattern FOLDER = Pattern.compile("^[a-z][a-z0-9-]{1,30}$");
+
+    private final S3Client s3;
+    private final S3Presigner presigner;
+    private final DayoraProperties.Storage props;
+    private final AppClock clock;
+
+    public StorageService(S3Client s3, S3Presigner presigner, DayoraProperties props, AppClock clock) {
+        this.s3 = s3;
+        this.presigner = presigner;
+        this.props = props.storage();
+        this.clock = clock;
+    }
+
+    public record PresignedUpload(String key, String url, String method, Map<String, String> headers,
+                                  Instant expiresAt) {
+    }
+
+    public PresignedUpload presignUpload(UUID userId, String folder, String fileName, String contentType,
+                                         long sizeBytes) {
+        validate(folder, contentType, sizeBytes);
+        String key = userPrefix(userId) + folder + "/" + UUID.randomUUID() + "-" + sanitize(fileName);
+        Duration ttl = Duration.ofMinutes(props.presignMinutes());
+        var put = PutObjectRequest.builder().bucket(props.bucket()).key(key)
+                .contentType(contentType).contentLength(sizeBytes).build();
+        var signed = presigner.presignPutObject(PutObjectPresignRequest.builder()
+                .signatureDuration(ttl).putObjectRequest(put).build());
+        return new PresignedUpload(key, signed.url().toString(), "PUT", Map.of("Content-Type", contentType),
+                clock.now().plus(ttl));
+    }
+
+    public String presignDownload(UUID userId, String key) {
+        requireOwned(userId, key);
+        var get = GetObjectRequest.builder().bucket(props.bucket()).key(key).build();
+        return presigner.presignGetObject(GetObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(props.presignMinutes())).getObjectRequest(get).build())
+                .url().toString();
+    }
+
+    public void delete(UUID userId, String key) {
+        requireOwned(userId, key);
+        try {
+            s3.deleteObject(DeleteObjectRequest.builder().bucket(props.bucket()).key(key).build());
+        } catch (RuntimeException e) {
+            log.warn("Could not delete object {}: {}", key, e.getMessage());
+        }
+    }
+
+    public boolean ownsKey(UUID userId, String key) {
+        return key != null && key.startsWith(userPrefix(userId)) && !key.contains("..");
+    }
+
+    public void requireOwned(UUID userId, String key) {
+        if (!ownsKey(userId, key)) {
+            throw new NotFoundException("File");
+        }
+    }
+
+    void validate(String folder, String contentType, long sizeBytes) {
+        if (folder == null || !FOLDER.matcher(folder).matches()) {
+            throw new BadRequestException("INVALID_FOLDER", "Invalid upload folder");
+        }
+        if (contentType == null || !props.allowedTypes().contains(contentType)) {
+            throw new BadRequestException("FILE_TYPE_NOT_ALLOWED",
+                    "File type not allowed. Allowed: " + String.join(", ", props.allowedTypes()));
+        }
+        if (sizeBytes <= 0 || sizeBytes > props.maxFileBytes()) {
+            throw new BadRequestException("FILE_TOO_LARGE",
+                    "File must be between 1 byte and " + (props.maxFileBytes() / (1024 * 1024)) + " MB");
+        }
+    }
+
+    static String userPrefix(UUID userId) {
+        return "users/" + userId + "/";
+    }
+
+    static String sanitize(String fileName) {
+        String name = fileName == null ? "file" : fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (name.length() > 80) {
+            name = name.substring(name.length() - 80);
+        }
+        return name.isBlank() ? "file" : name;
+    }
+
+    /** Creates the bucket in dev (MinIO) if it does not exist yet. Never blocks startup. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void ensureBucket() {
+        if (!props.createBucket()) {
+            return;
+        }
+        try {
+            s3.headBucket(HeadBucketRequest.builder().bucket(props.bucket()).build());
+        } catch (NoSuchBucketException e) {
+            try {
+                s3.createBucket(CreateBucketRequest.builder().bucket(props.bucket()).build());
+                log.info("Created storage bucket {}", props.bucket());
+            } catch (RuntimeException ex) {
+                log.warn("Could not create bucket {}: {}", props.bucket(), ex.getMessage());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Object storage not reachable ({}). File features will fail until it is available.",
+                    e.getMessage());
+        }
+    }
+}

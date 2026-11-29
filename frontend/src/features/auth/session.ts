@@ -1,0 +1,34 @@
+import { authApi } from './api';
+import { useAuthStore } from '@/stores/authStore';
+import { queryClient } from '@/lib/queryClient';
+
+/** Refresh the access token with the stored refresh token (rotation). Returns false when the session is over. */
+export async function refreshSession(): Promise<boolean> {
+  const refreshToken = useAuthStore.getState().refreshToken;
+  if (!refreshToken) return false;
+  try {
+    const res = await authApi.refresh(refreshToken);
+    useAuthStore.getState().setSession(res);
+    return true;
+  } catch {
+    useAuthStore.getState().clear();
+    return false;
+  }
+}
+
+/** Revokes the refresh token on the server, then clears everything stored in the browser (E01-03). */
+export async function logout(): Promise<void> {
+  const refreshToken = useAuthStore.getState().refreshToken;
+  try {
+    if (refreshToken) await authApi.logout(refreshToken);
+  } finally {
+    useAuthStore.getState().clear();
+    queryClient.clear();
+  }
+}
+
+/** Milliseconds until we should refresh: one minute before expiry, never negative. */
+export function msUntilRefresh(expiresAt: number | null, now: number = Date.now()): number | null {
+  if (!expiresAt) return null;
+  return Math.max(0, expiresAt - now - 60_000);
+}
