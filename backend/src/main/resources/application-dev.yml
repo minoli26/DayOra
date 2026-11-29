@@ -1,0 +1,11 @@
+# Local development (docker-compose or IDE). Swagger UI: http://localhost:8080/swagger-ui.html
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.dayora: DEBUG

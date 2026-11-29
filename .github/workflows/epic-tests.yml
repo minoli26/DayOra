@@ -1,0 +1,61 @@
+# Reusable workflow: runs only one epic's backend and frontend tests.
+# Each feature branch adds a tiny workflow (e.g. e02-transactions.yml) that calls this one.
+name: Epic tests
+
+on:
+  workflow_call:
+    inputs:
+      epic:
+        description: Epic id shown in the job name, e.g. E02
+        required: true
+        type: string
+      backend-package:
+        description: Java package path of the epic, e.g. com/dayora/finance/transaction (empty = skip)
+        required: false
+        type: string
+        default: ""
+      frontend-path:
+        description: Folder with the epic's frontend tests, e.g. src/features/transactions (empty = skip)
+        required: false
+        type: string
+        default: ""
+
+jobs:
+  backend:
+    if: inputs.backend-package != ''
+    name: ${{ inputs.epic }} backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Unit + integration tests of ${{ inputs.backend-package }}
+        run: >
+          mvn -B --no-transfer-progress verify
+          -Dtest="${{ inputs.backend-package }}/**/*Test"
+          -Dit.test="${{ inputs.backend-package }}/**/*IT"
+          -Dsurefire.failIfNoSpecifiedTests=false
+          -Dfailsafe.failIfNoSpecifiedTests=false
+
+  frontend:
+    if: inputs.frontend-path != ''
+    name: ${{ inputs.epic }} frontend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run ${{ inputs.frontend-path }}
