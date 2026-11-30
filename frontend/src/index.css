@@ -42,6 +42,9 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Always reserve room for the vertical scrollbar, so the layout does not jump sideways
+       when a page grows taller than the window after its data loads. */
+    scrollbar-gutter: stable;
   }
 
   body {
