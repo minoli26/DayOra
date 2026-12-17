@@ -25,6 +25,8 @@
         <openpdf.version>2.0.3</openpdf.version>
         <commons-math3.version>3.6.1</commons-math3.version>
         <testcontainers.version>1.21.4</testcontainers.version>
+        <spring-ai.version>1.1.8</spring-ai.version>
+        <tribuo.version>4.3.2</tribuo.version>
     </properties>
 
     <dependencyManagement>
@@ -168,6 +170,26 @@
             <groupId>org.testcontainers</groupId>
             <artifactId>postgresql</artifactId>
             <scope>test</scope>
+        </dependency>
+
+        <!-- E08-02 LLM fallback parser (Spring AI, Anthropic). Only the model module, not the starter, so the
+             app starts without an API key; the chat model is built when ANTHROPIC_API_KEY is set. -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-anthropic</artifactId>
+            <version>${spring-ai.version}</version>
+        </dependency>
+
+        <!-- E08-03 auto-categorisation (Tribuo multinomial naive Bayes over text features) -->
+        <dependency>
+            <groupId>org.tribuo</groupId>
+            <artifactId>tribuo-classification-mnnaivebayes</artifactId>
+            <version>${tribuo.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.tribuo</groupId>
+            <artifactId>tribuo-data</artifactId>
+            <version>${tribuo.version}</version>
         </dependency>
     </dependencies>
 

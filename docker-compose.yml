@@ -78,6 +78,9 @@ services:
       S3_BUCKET: ${S3_BUCKET:-dayora}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      # Optional: enables the AI fallback for smart expense entry (E08-02)
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DAYORA_AI_MODEL: ${DAYORA_AI_MODEL:-claude-opus-5-5}
     ports:
       - "${BACKEND_HOST_PORT:-8081}:8080"
 

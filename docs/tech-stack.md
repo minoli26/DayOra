@@ -13,9 +13,9 @@ Every technology in the proposal, where it lives in the code, and the sprint tha
 | Security | Spring Security + JWT (access + refresh), BCrypt | In use (S1) | `common/security`, `auth/` |
 | Database | PostgreSQL + pgvector | In use (S1) | Flyway `db/migration`; `vector` extension enabled in V1, used by RAG in S4 |
 | Cache / jobs | Redis, Spring Scheduler | In use (S1) | `common/config/CacheConfig` (report cache), `finance/recurring/service/RecurringJobs` |
-| AI integration | Spring AI + LLM API | Sprint 2 / 4 | E08-02 LLM parser, E12 RAG, E27 assistant |
-| ML / analytics | Smile or Tribuo, Apache Commons Math | Commons Math in use (S1); Smile/Tribuo S2 | Budget trend regression `finance/budget/service/BudgetSuggester`; E08-03 classifier |
-| Document processing | Apache PDFBox / Tika, Tesseract OCR | Sprint 2 / 4 | E08-05 receipt OCR, E12-02 text extraction |
+| AI integration | Spring AI + LLM API (Claude) | In use (S2); more in S4 | E08-02 fallback parser `finance/smartentry/ai/LlmExpenseParser` (`spring-ai-anthropic`, on only when `ANTHROPIC_API_KEY` is set); E12 RAG, E27 assistant in S4 |
+| ML / analytics | Smile or Tribuo, Apache Commons Math | In use (Commons Math S1, Tribuo S2) | Budget trend regression `finance/budget/service/BudgetSuggester`; E08-03 Tribuo naive Bayes category classifier `finance/smartentry/service/CategoryClassifier` |
+| Document processing | Apache PDFBox / Tika, Tesseract OCR | Tesseract in use (S2); PDFBox/Tika S4 | E08-05 receipt OCR `finance/smartentry/ocr/TesseractCliOcrEngine` (Tesseract installed in the backend image); E12-02 text extraction in S4 |
 | PDF export | OpenPDF | In use (S1) | `finance/report/ExportService` |
 | Object storage | AWS S3 (SeaweedFS S3 API locally) | In use (S1) | `common/storage/StorageService` |
 | Email | Spring Mail (Mailpit locally) | In use (S1) | Password reset `auth/service/AuthMailer` |
