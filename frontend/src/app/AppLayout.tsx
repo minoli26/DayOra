@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Menu, Moon, Sparkles, Sun, Sunrise, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { headerItems, navItems, type NavItem } from './registry';
+import { headerItems, navItems, SECTIONS, type NavItem } from './registry';
 import { useThemeStore, resolveDark } from '@/stores/themeStore';
 
 const home: NavItem = { to: '/', label: 'Today', icon: LayoutDashboard, order: 0, mobile: true, section: 'main' };
@@ -49,12 +49,6 @@ function ThemeToggle() {
   );
 }
 
-const SECTIONS: { key: NonNullable<NavItem['section']>; label: string }[] = [
-  { key: 'main', label: '' },
-  { key: 'finance', label: 'Money' },
-  { key: 'account', label: 'Account' },
-];
-
 /** Responsive shell: sidebar on desktop, top bar + bottom navigation on mobile (E00-03, E28-01). */
 export function AppLayout() {
   const [open, setOpen] = useState(false);
@@ -91,7 +85,7 @@ export function AppLayout() {
         <div className="mt-8 flex-1 overflow-y-auto pl-1">{nav()}</div>
         <div className="mt-4 rounded-2xl border border-brand/15 bg-gradient-to-br from-brand/10 via-transparent to-brand-2/10 p-4">
           <div className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-brand" /> Smart insights</div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Safe-to-spend, study planning and your Life Balance Score arrive in the next sprints.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">The unified calendar, safe-to-spend and your Life Balance Score arrive in Sprint 3.</p>
         </div>
       </aside>
 
