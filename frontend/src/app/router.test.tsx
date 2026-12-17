@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation, useRoutes } from 'react-router-dom';
 import { Wallet } from 'lucide-react';
 import { buildRoutes } from './router';
 import type { FeatureModule } from './registry';
-import { navItems, dashboardWidgets } from './registry';
+import { navItems, dashboardWidgets, slotItems, SECTIONS } from './registry';
 import { useAuthStore } from '@/stores/authStore';
 
 const demo: FeatureModule = {
@@ -56,6 +56,17 @@ describe('router and feature registry', () => {
     useAuthStore.getState().setSession({ accessToken: 't', refreshToken: 'r', expiresIn: 900 });
     expect(dashboardWidgets([demo])).toHaveLength(1);
     expect(navItems([demo])[0].label).toBe('Demo');
+  });
+
+  it('collects slot items from every module in order', () => {
+    const a: FeatureModule = { id: 'a', slots: { 'study.module.tabs': [{ id: 'x', label: 'Later', order: 20, component: () => null }] } };
+    const b: FeatureModule = { id: 'b', slots: { 'study.module.tabs': [{ id: 'y', label: 'First', order: 10, component: () => null }] } };
+    expect(slotItems('study.module.tabs', [a, b]).map((s) => s.label)).toEqual(['First', 'Later']);
+    expect(slotItems('unknown', [a, b])).toEqual([]);
+  });
+
+  it('has sidebar sections for study, work and personal pages', () => {
+    expect(SECTIONS.map((x) => x.label)).toEqual(['', 'Study', 'Work', 'Personal', 'Money', 'Account']);
   });
 
   it('falls back to a placeholder login page when no auth module exists', async () => {
