@@ -58,7 +58,17 @@ public class StorageService {
 
     public PresignedUpload presignUpload(UUID userId, String folder, String fileName, String contentType,
                                          long sizeBytes) {
-        validate(folder, contentType, sizeBytes);
+        return presignUpload(userId, folder, fileName, contentType, sizeBytes, props.allowedTypes(),
+                props.maxFileBytes());
+    }
+
+    /**
+     * Same as {@link #presignUpload(UUID, String, String, String, long)} with feature-specific limits, e.g. lecture
+     * materials accept slides and documents up to 25 MB (E12-01).
+     */
+    public PresignedUpload presignUpload(UUID userId, String folder, String fileName, String contentType,
+                                         long sizeBytes, java.util.Collection<String> allowedTypes, long maxBytes) {
+        validate(folder, contentType, sizeBytes, allowedTypes, maxBytes);
         String key = userPrefix(userId) + folder + "/" + UUID.randomUUID() + "-" + sanitize(fileName);
         Duration ttl = Duration.ofMinutes(props.presignMinutes());
         var put = PutObjectRequest.builder().bucket(props.bucket()).key(key)
@@ -97,16 +107,21 @@ public class StorageService {
     }
 
     void validate(String folder, String contentType, long sizeBytes) {
+        validate(folder, contentType, sizeBytes, props.allowedTypes(), props.maxFileBytes());
+    }
+
+    void validate(String folder, String contentType, long sizeBytes, java.util.Collection<String> allowedTypes,
+                  long maxBytes) {
         if (folder == null || !FOLDER.matcher(folder).matches()) {
             throw new BadRequestException("INVALID_FOLDER", "Invalid upload folder");
         }
-        if (contentType == null || !props.allowedTypes().contains(contentType)) {
+        if (contentType == null || !allowedTypes.contains(contentType)) {
             throw new BadRequestException("FILE_TYPE_NOT_ALLOWED",
-                    "File type not allowed. Allowed: " + String.join(", ", props.allowedTypes()));
+                    "File type not allowed. Allowed: " + String.join(", ", allowedTypes));
         }
-        if (sizeBytes <= 0 || sizeBytes > props.maxFileBytes()) {
+        if (sizeBytes <= 0 || sizeBytes > maxBytes) {
             throw new BadRequestException("FILE_TOO_LARGE",
-                    "File must be between 1 byte and " + (props.maxFileBytes() / (1024 * 1024)) + " MB");
+                    "File must be between 1 byte and " + (maxBytes / (1024 * 1024)) + " MB");
         }
     }
 
