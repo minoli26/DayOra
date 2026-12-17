@@ -9,7 +9,9 @@ RUN mvn -B -q package -DskipTests
 # ---- Runtime stage ----
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-RUN addgroup -S dayora && adduser -S dayora -G dayora
+# Tesseract OCR for receipt scanning (E08-05)
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng \
+    && addgroup -S dayora && adduser -S dayora -G dayora
 COPY --from=build /app/target/dayora-backend-*.jar app.jar
 USER dayora
 EXPOSE 8080
