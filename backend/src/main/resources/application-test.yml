@@ -1,0 +1,22 @@
+# Automated tests. The database comes from Testcontainers (@ServiceConnection); Redis, mail and S3 are not needed.
+spring:
+  cache:
+    type: none
+  mail:
+    host: localhost
+    port: 3025
+
+management:
+  health:
+    redis:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: true
+
+dayora:
+  storage:
+    create-bucket: false
+  jwt:
+    secret: test-secret-test-secret-test-secret-test-secret-test-secret-01

@@ -1,0 +1,33 @@
+import {
+  Bus, Circle, CircleEllipsis, Film, Gift, GraduationCap, HeartPulse, Home, Printer, Receipt, ShoppingBag,
+  Smartphone, Sparkles, Utensils, Wallet, Zap, Droplets, Coffee, Car, Fuel, Train, Shirt, Dumbbell, BookOpen,
+  PiggyBank, type LucideIcon,
+} from 'lucide-react';
+/** Icon names stored on categories (lucide names). Unknown names fall back to a circle. */
+export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  home: Home,
+  utensils: Utensils,
+  bus: Bus,
+  printer: Printer,
+  'graduation-cap': GraduationCap,
+  sparkles: Sparkles,
+  smartphone: Smartphone,
+  'shopping-bag': ShoppingBag,
+  film: Film,
+  'heart-pulse': HeartPulse,
+  gift: Gift,
+  'circle-ellipsis': CircleEllipsis,
+  circle: Circle,
+  wallet: Wallet,
+  receipt: Receipt,
+  zap: Zap,
+  droplets: Droplets,
+  coffee: Coffee,
+  car: Car,
+  fuel: Fuel,
+  train: Train,
+  shirt: Shirt,
+  dumbbell: Dumbbell,
+  'book-open': BookOpen,
+  'piggy-bank': PiggyBank,
+};

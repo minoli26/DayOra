@@ -1,0 +1,19 @@
+name: E00 Seed Data
+
+on:
+  push:
+    branches: [feature/E00-seed-data]
+  pull_request:
+    paths:
+      - backend/src/main/java/com/dayora/demo/**
+      - backend/src/test/java/com/dayora/demo/**
+      - frontend/src/app/**
+  workflow_dispatch:
+
+jobs:
+  tests:
+    uses: ./.github/workflows/epic-tests.yml
+    with:
+      epic: E00
+      backend-package: com/dayora/demo
+      frontend-path: src/app

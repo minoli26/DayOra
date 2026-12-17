@@ -1,0 +1,30 @@
+# E30: checks the analysis and design documents (Markdown + Mermaid diagrams) render correctly.
+name: E30 Analysis & Docs
+
+on:
+  push:
+    branches: [feature/E30-analysis-docs]
+  pull_request:
+    paths:
+      - docs/**
+  workflow_dispatch:
+
+jobs:
+  docs:
+    name: E30 docs lint and diagram render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli2@0.17.2 "docs/**/*.md"
+      - name: Render every Mermaid diagram (fails on syntax errors)
+        run: |
+          npm install --no-save --no-audit --no-fund @mermaid-js/mermaid-cli@11.4.2
+          echo '{"args":["--no-sandbox"]}' > puppeteer.json
+          for f in docs/diagrams/*.md docs/er-model.md; do
+            [ -f "$f" ] || continue
+            npx mmdc -p puppeteer.json -i "$f" -o "/tmp/$(basename "$f" .md).md"
+          done
