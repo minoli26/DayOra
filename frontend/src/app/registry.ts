@@ -10,8 +10,18 @@ export interface NavItem {
   order: number;
   /** Shown in the mobile bottom bar (max 4 items are shown there). */
   mobile?: boolean;
-  section?: 'main' | 'finance' | 'account';
+  section?: 'main' | 'study' | 'work' | 'personal' | 'finance' | 'account';
 }
+
+/** Sidebar groups, in display order. */
+export const SECTIONS: { key: NonNullable<NavItem['section']>; label: string }[] = [
+  { key: 'main', label: '' },
+  { key: 'study', label: 'Study' },
+  { key: 'work', label: 'Work' },
+  { key: 'personal', label: 'Personal' },
+  { key: 'finance', label: 'Money' },
+  { key: 'account', label: 'Account' },
+];
 
 export interface DashboardWidget {
   id: string;
@@ -19,6 +29,22 @@ export interface DashboardWidget {
   /** Grid width on large screens. */
   span?: 1 | 2 | 3;
   component: ComponentType;
+}
+
+/** Props passed to slot components. */
+export interface SlotProps {
+  moduleId: string;
+}
+
+/**
+ * A component another feature can place inside a page it does not own, e.g. a tab on the module detail page
+ * ('study.module.tabs'). Lets epics extend each other without editing shared files.
+ */
+export interface SlotItem {
+  id: string;
+  label: string;
+  order: number;
+  component: ComponentType<SlotProps>;
 }
 
 /**
@@ -42,6 +68,8 @@ export interface FeatureModule {
   providers?: ComponentType<{ children: ReactNode }>[];
   /** Wraps protected pages (inside the router), e.g. redirect to onboarding. */
   guards?: ComponentType<{ children: ReactNode }>[];
+  /** Named extension points, e.g. { 'study.module.tabs': [...] }. */
+  slots?: Record<string, SlotItem[]>;
 }
 
 const found = import.meta.glob<{ default: FeatureModule }>('../features/*/module.tsx', { eager: true });
@@ -62,3 +90,6 @@ export const dashboardWidgets = (list: FeatureModule[] = modules) =>
 
 export const headerItems = (list: FeatureModule[] = modules) =>
   collect((m) => m.headerItems, list).sort((a, b) => a.order - b.order);
+
+export const slotItems = (slot: string, list: FeatureModule[] = modules) =>
+  collect((m) => m.slots?.[slot], list).sort((a, b) => a.order - b.order);
