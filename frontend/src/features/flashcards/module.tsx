@@ -14,7 +14,7 @@ const flashcardsModule: FeatureModule = {
     { path: 'flashcards/:id', element: <DeckPage /> },
     { path: 'flashcards/:id/review', element: <ReviewPage /> },
   ],
-  nav: [{ to: '/flashcards', label: 'Flashcards', icon: Layers, order: 230, section: 'study' }],
+  nav: [{ to: '/flashcards', label: 'Flashcards', description: 'Decks and spaced-repetition review', icon: Layers, order: 230, section: 'study' }],
   dashboardWidgets: [{ id: 'due-cards', order: 30, component: DueCardsWidget }],
   slots: { 'study.module.tabs': [{ id: 'flashcards', label: 'Flashcards', order: 40, component: ModuleFlashcardsTab }] },
 };

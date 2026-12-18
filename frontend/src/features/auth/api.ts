@@ -1,5 +1,6 @@
 import { api } from '@/lib/api';
 import { useAuthStore, type SessionUser } from '@/stores/authStore';
+import type { AreaCode } from '@/app/areas';
 
 export type UserType = 'STUDENT' | 'WORKER' | 'BOTH';
 export type IncomeType = 'ALLOWANCE' | 'SALARY' | 'PART_TIME' | 'SCHOLARSHIP' | 'OTHER';
@@ -18,6 +19,8 @@ export interface Profile {
   notifyBudgetAlerts: boolean;
   notifyBillReminders: boolean;
   notifyEmail: boolean;
+  /** Areas of the app switched on. */
+  areas: AreaCode[];
   onboardingCompleted: boolean;
 }
 
@@ -40,6 +43,7 @@ export interface OnboardingRequest {
   sleepStart: string | null;
   sleepEnd: string | null;
   preferredStudyTime: StudyTime | null;
+  areas?: AreaCode[];
 }
 
 export type ProfileUpdate = Partial<Omit<Profile, 'onboardingCompleted'>> & { name?: string };

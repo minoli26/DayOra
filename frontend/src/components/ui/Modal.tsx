@@ -89,7 +89,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', o
         </>
       }
     >
-      <p className="text-sm text-muted">{message}</p>
+      <div className="text-sm text-muted">{message}</div>
     </Modal>
   );
 }

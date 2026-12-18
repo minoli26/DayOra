@@ -18,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -55,6 +56,9 @@ public class ProfileService {
         p.setSleepStart(req.sleepStart());
         p.setSleepEnd(req.sleepEnd());
         p.setPreferredStudyTime(req.preferredStudyTime());
+        p.setAreas(req.areas() == null || req.areas().isEmpty()
+                ? UserProfile.Area.defaultsFor(req.userType())
+                : EnumSet.copyOf(req.areas()));
         p.setOnboardingCompleted(true);
         return toDto(user(userId));
     }
@@ -75,6 +79,7 @@ public class ProfileService {
         if (req.notifyBudgetAlerts() != null) p.setNotifyBudgetAlerts(req.notifyBudgetAlerts());
         if (req.notifyBillReminders() != null) p.setNotifyBillReminders(req.notifyBillReminders());
         if (req.notifyEmail() != null) p.setNotifyEmail(req.notifyEmail());
+        if (req.areas() != null && !req.areas().isEmpty()) p.setAreas(EnumSet.copyOf(req.areas()));
         return toDto(u);
     }
 

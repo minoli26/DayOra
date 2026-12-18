@@ -4,6 +4,7 @@ import { Button, Card, CardHeader, ErrorBanner, Input, PageHeader, Segmented, Se
 import { ApiError } from '@/lib/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
+import { AREAS, ALL_AREA_CODES, type AreaCode } from '@/app/areas';
 import { authApi, type IncomeType, type ProfileUpdate, type StudyTime, type ThemePref, type UserType } from '../api';
 import { validatePassword } from '../validation';
 
@@ -39,9 +40,27 @@ export function SettingsPage() {
     save.mutate({ theme });
   };
 
+  const areas = form.areas?.length ? form.areas : ALL_AREA_CODES;
+  const toggleArea = (code: AreaCode, on: boolean) => {
+    const next = on ? [...areas, code] : areas.filter((a) => a !== code);
+    if (next.length === 0) return; // keep at least one area
+    update({ areas: next });
+    save.mutate({ areas: next });
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Settings" description="Your profile and how DayOra works for you." />
+
+      <Card id="areas">
+        <CardHeader title="Your areas" subtitle="Switch off what you don't use; it disappears from the menu and the Today page. Your data is kept." />
+        <div className="flex flex-col gap-3">
+          {AREAS.map((a) => (
+            <Toggle key={a.code} label={a.label} description={a.tagline} checked={areas.includes(a.code)}
+                    onChange={(v) => toggleArea(a.code, v)} />
+          ))}
+        </div>
+      </Card>
 
       <Card>
         <CardHeader title="Appearance" />

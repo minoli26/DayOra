@@ -95,6 +95,12 @@ public class FinanceSetupController {
         return wallets.update(CurrentUser.id(), id, req);
     }
 
+    @DeleteMapping("/api/wallets/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteWallet(@PathVariable UUID id) {
+        wallets.delete(CurrentUser.id(), id);
+    }
+
     @PostMapping("/api/wallets/transfer")
     @ResponseStatus(HttpStatus.CREATED)
     public TransactionDto transfer(@Valid @RequestBody TransferRequest req) {

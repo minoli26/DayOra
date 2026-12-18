@@ -7,7 +7,7 @@ import { GoalsWidget } from './widgets/GoalsWidget';
 const savingsModule: FeatureModule = {
   id: 'savings',
   routes: [{ path: 'goals', element: <GoalsPage /> }],
-  nav: [{ to: '/goals', label: 'Goals', icon: Target, order: 140, section: 'finance' }],
+  nav: [{ to: '/goals', label: 'Goals', description: 'Save towards things that matter', icon: Target, order: 140, section: 'finance' }],
   dashboardWidgets: [{ id: 'goals', order: 40, component: GoalsWidget }],
 };
 

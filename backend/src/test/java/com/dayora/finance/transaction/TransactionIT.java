@@ -237,4 +237,26 @@ class TransactionIT extends AbstractIntegrationTest {
                         .content(json(expense(10, categoryId("Food", "Lunch"), null))))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void creditCardAndSavingsWallets() throws Exception {
+        // credit cards can start below zero (money owed); savings accounts are their own type
+        assertThat(call(post("/api/wallets"), Map.of("name", "HNB Visa", "type", "CREDIT_CARD", "openingBalance", -12000), 201)
+                .get("balance").decimalValue()).isEqualByComparingTo("-12000");
+        assertThat(call(post("/api/wallets"), Map.of("name", "Fixed deposit", "type", "SAVINGS", "openingBalance", 100000), 201)
+                .get("type").asText()).isEqualTo("SAVINGS");
+    }
+
+    @Test
+    void onlyUnusedWalletsCanBeDeleted() throws Exception {
+        String unused = call(post("/api/wallets"), Map.of("name", "Added by mistake", "type", "BANK", "openingBalance", 0), 201)
+                .get("id").asText();
+        call(delete("/api/wallets/" + unused), null, 204);
+
+        String cash = call(get("/api/wallets"), null, 200).get("wallets").get(0).get("id").asText();
+        String bank = call(post("/api/wallets"), Map.of("name", "BOC", "type", "BANK", "openingBalance", 1000), 201).get("id").asText();
+        call(post("/api/wallets/transfer"), Map.of("fromWalletId", cash, "toWalletId", bank, "amount", 100), 201);
+        call(delete("/api/wallets/" + bank), null, 400); // used by a transfer: archive instead
+        assertThat(call(get("/api/wallets"), null, 200).get("wallets").size()).isEqualTo(2);
+    }
 }

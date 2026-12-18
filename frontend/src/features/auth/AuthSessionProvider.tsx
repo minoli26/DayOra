@@ -26,7 +26,9 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   }, [expiresAt]);
 
   useEffect(() => {
-    if (profileTheme) setTheme(profileTheme.toLowerCase() as 'light' | 'dark' | 'system');
+    // A saved LIGHT or DARK choice wins. SYSTEM is the account default, so it leaves the device's own choice
+    // (light unless the user switched) instead of following the operating system into dark mode.
+    if (profileTheme === 'LIGHT' || profileTheme === 'DARK') setTheme(profileTheme.toLowerCase() as 'light' | 'dark');
   }, [profileTheme, setTheme]);
 
   return <>{children}</>;

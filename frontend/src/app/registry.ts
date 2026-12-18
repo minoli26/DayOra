@@ -5,9 +5,13 @@ import type { RouteObject } from 'react-router-dom';
 export interface NavItem {
   to: string;
   label: string;
+  /** One line shown on the area page card. */
+  description?: string;
   icon: LucideIcon;
   /** Lower comes first. */
   order: number;
+  /** Only highlight on this exact path, not on pages below it. */
+  end?: boolean;
   /** Shown in the mobile bottom bar (max 4 items are shown there). */
   mobile?: boolean;
   section?: 'main' | 'study' | 'work' | 'personal' | 'finance' | 'account';
@@ -28,8 +32,12 @@ export interface DashboardWidget {
   order: number;
   /** Grid width on large screens. */
   span?: 1 | 2 | 3;
+  /** Area the widget belongs to; defaults to the area of its module's pages. */
+  section?: NavItem['section'];
   component: ComponentType;
 }
+
+export type ResolvedWidget = DashboardWidget & { section: NonNullable<NavItem['section']> };
 
 /** Props passed to slot components. */
 export interface SlotProps {
@@ -70,6 +78,8 @@ export interface FeatureModule {
   guards?: ComponentType<{ children: ReactNode }>[];
   /** Named extension points, e.g. { 'study.module.tabs': [...] }. */
   slots?: Record<string, SlotItem[]>;
+  /** Hook returning nav items that depend on the user's data, e.g. their own lists in Personal. */
+  useNav?: () => NavItem[];
 }
 
 const found = import.meta.glob<{ default: FeatureModule }>('../features/*/module.tsx', { eager: true });
@@ -85,8 +95,28 @@ export function collect<T>(pick: (m: FeatureModule) => T[] | undefined, list: Fe
 export const navItems = (list: FeatureModule[] = modules) =>
   collect((m) => m.nav, list).sort((a, b) => a.order - b.order);
 
-export const dashboardWidgets = (list: FeatureModule[] = modules) =>
-  collect((m) => m.dashboardWidgets, list).sort((a, b) => a.order - b.order);
+/** The area a module belongs to, taken from its pages (e.g. 'study'); 'main' when it has none. */
+function moduleSection(m: FeatureModule): NonNullable<NavItem['section']> {
+  return m.nav?.find((n) => n.section && n.section !== 'main' && n.section !== 'account')?.section ?? 'main';
+}
+
+/**
+ * Every nav item: the fixed ones plus those that come from the user's data (FeatureModule.useNav).
+ * Must be called from a component. The module list never changes while the app runs, so the hooks are always
+ * called in the same order.
+ */
+export function useNavItems(list: FeatureModule[] = modules): NavItem[] {
+  const dynamic: NavItem[] = [];
+  for (const m of list) {
+    if (m.useNav) dynamic.push(...m.useNav());
+  }
+  return [...navItems(list), ...dynamic].sort((a, b) => a.order - b.order);
+}
+
+export const dashboardWidgets = (list: FeatureModule[] = modules): ResolvedWidget[] =>
+  list
+    .flatMap((m) => (m.dashboardWidgets ?? []).map((w) => ({ ...w, section: w.section ?? moduleSection(m) })))
+    .sort((a, b) => a.order - b.order);
 
 export const headerItems = (list: FeatureModule[] = modules) =>
   collect((m) => m.headerItems, list).sort((a, b) => a.order - b.order);

@@ -75,7 +75,8 @@ export interface SlotRequest { dayOfWeek: number; startTime: string; endTime: st
 
 export const studyApi = {
   semesters: () => api<Semester[]>('/api/semesters'),
-  activeSemester: () => api<Semester | undefined>('/api/semesters/active'),
+  // 204 when there is no active semester: return null, because React Query rejects undefined data
+  activeSemester: () => api<Semester | undefined>('/api/semesters/active').then((s) => s ?? null),
   createSemester: (req: SemesterRequest) => api<Semester>('/api/semesters', { method: 'POST', body: req }),
   updateSemester: (id: string, req: SemesterRequest) => api<Semester>(`/api/semesters/${id}`, { method: 'PUT', body: req }),
   activate: (id: string) => api<Semester>(`/api/semesters/${id}/activate`, { method: 'POST' }),

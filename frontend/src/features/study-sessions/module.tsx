@@ -8,7 +8,7 @@ import { StudyWeekWidget } from './widgets/StudyWeekWidget';
 const studySessionsModule: FeatureModule = {
   id: 'study-sessions',
   routes: [{ path: 'study-sessions', element: <StudySessionsPage /> }],
-  nav: [{ to: '/study-sessions', label: 'Study sessions', icon: Timer, order: 220, section: 'study' }],
+  nav: [{ to: '/study-sessions', label: 'Study sessions', description: 'Log study time and see your week', icon: Timer, order: 220, section: 'study' }],
   dashboardWidgets: [{ id: 'study-week', order: 25, component: StudyWeekWidget }],
   slots: { 'study.module.tabs': [{ id: 'study-log', label: 'Study log', order: 20, component: ModuleStudyTab }] },
 };

@@ -51,7 +51,8 @@ export const workTimeApi = {
   removeShift: (id: string) => api<void>(`/api/shifts/${id}`, { method: 'DELETE' }),
   schedule: (from: string, to: string) => api<ScheduleItem[]>('/api/work-schedule', { query: { from, to } }),
   entries: (from: string, to: string) => api<TimeEntry[]>('/api/time-entries', { query: { from, to } }),
-  running: () => api<TimeEntry | undefined>('/api/time-entries/running'),
+  // 204 when no timer is running: return null, because React Query rejects undefined data
+  running: () => api<TimeEntry | undefined>('/api/time-entries/running').then((e) => e ?? null),
   start: (req: { taskId?: string | null; projectId?: string | null; description?: string }) => api<TimeEntry>('/api/time-entries/start', { method: 'POST', body: req }),
   stop: () => api<TimeEntry>('/api/time-entries/stop', { method: 'POST' }),
   createEntry: (req: EntryRequest) => api<TimeEntry>('/api/time-entries', { method: 'POST', body: req }),

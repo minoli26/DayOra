@@ -185,4 +185,37 @@ class PersonalIT extends AbstractIntegrationTest {
         assertThat(left.size()).isEqualTo(1);
         assertThat(left.get(0).get("name").asText()).isEqualTo("Rice 5 kg");
     }
+
+    @Test
+    void customListsWithItems() throws Exception {
+        JsonNode books = call(post("/api/lists"), Map.of("name", "Books to read", "icon", "book"), 201);
+        String id = books.get("id").asText();
+        call(post("/api/lists"), Map.of("name", "Bad icon", "icon", "<script>"), 400);
+
+        JsonNode a = call(post("/api/lists/" + id + "/items"), Map.of("text", "Atomic Habits"), 201);
+        call(post("/api/lists/" + id + "/items"), Map.of("text", "Deep Work"), 201);
+        call(put("/api/lists/" + id + "/items/" + a.get("id").asText()), Map.of("done", true), 200);
+
+        JsonNode all = call(get("/api/lists"), null, 200);
+        assertThat(all.size()).isEqualTo(1);
+        assertThat(all.get(0).get("itemCount").asLong()).isEqualTo(2);
+        assertThat(all.get(0).get("openCount").asLong()).isEqualTo(1);
+
+        JsonNode items = call(get("/api/lists/" + id + "/items"), null, 200);
+        assertThat(items.get(0).get("text").asText()).isEqualTo("Deep Work"); // open items first
+        assertThat(items.get(1).get("done").asBoolean()).isTrue();
+
+        call(delete("/api/lists/" + id + "/items/done"), null, 204);
+        assertThat(call(get("/api/lists/" + id + "/items"), null, 200).size()).isEqualTo(1);
+
+        call(put("/api/lists/" + id), Map.of("name", "Reading list", "icon", "book"), 200);
+        assertThat(call(get("/api/lists/" + id), null, 200).get("name").asText()).isEqualTo("Reading list");
+
+        // another user can't see or change it
+        TestUser other = TestUsers.register(mvc);
+        mvc.perform(other.auth(get("/api/lists/" + id + "/items"))).andExpect(status().isNotFound());
+
+        call(delete("/api/lists/" + id), null, 204);
+        assertThat(call(get("/api/lists"), null, 200).size()).isZero();
+    }
 }

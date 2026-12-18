@@ -14,8 +14,8 @@ const studyModule: FeatureModule = {
     { path: 'timetable', element: <TimetablePage /> },
   ],
   nav: [
-    { to: '/study', label: 'Modules', icon: BookOpen, order: 200, section: 'study' },
-    { to: '/timetable', label: 'Timetable', icon: CalendarDays, order: 205, section: 'study' },
+    { to: '/study', label: 'Modules', description: 'Your semesters and modules', icon: BookOpen, order: 200, section: 'study' },
+    { to: '/timetable', label: 'Timetable', description: 'Weekly classes and lectures', icon: CalendarDays, order: 205, section: 'study' },
   ],
   dashboardWidgets: [{ id: 'today-classes', order: 15, component: TodayClassesWidget }],
 };

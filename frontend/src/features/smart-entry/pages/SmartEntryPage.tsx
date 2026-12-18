@@ -44,8 +44,21 @@ function toDraft(s: Suggestion): Draft {
   };
 }
 
-/** E08 Smart expense entry: type, say or photograph a spend, check the suggestion, save. */
+/** E08 Smart expense entry page (also opened as a pop-up from Transactions). */
 export function SmartEntryPage() {
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Smart entry"
+        description="Type, say or photograph what you spent. DayOra reads the amount, date and category for you to check before anything is saved."
+      />
+      <SmartEntryPanel />
+    </div>
+  );
+}
+
+/** E08 Smart expense entry: type, say or photograph a spend, check the suggestion, save. */
+export function SmartEntryPanel({ onSaved }: { onSaved?: (tx: Transaction) => void } = {}) {
   const qc = useQueryClient();
   const status = useQuery({ queryKey: ['smart-entry-status'], queryFn: smartEntryApi.status });
   const categories = useCategories();
@@ -125,6 +138,7 @@ export function SmartEntryPage() {
       setSource('TEXT');
       void invalidateFinance();
       void qc.invalidateQueries({ queryKey: ['smart-entry-status'] });
+      onSaved?.(tx);
     },
   });
 
@@ -150,11 +164,6 @@ export function SmartEntryPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Smart entry"
-        description="Type, say or photograph what you spent. DayOra reads the amount, date and category for you to check before anything is saved."
-      />
-
       <Card>
         <form onSubmit={submit} className="space-y-3">
           <Textarea

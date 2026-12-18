@@ -14,11 +14,11 @@ const workTimeModule: FeatureModule = {
     { path: 'workload', element: <WorkloadPage /> },
   ],
   nav: [
-    { to: '/schedule', label: 'Schedule', icon: CalendarClock, order: 320, section: 'work' },
-    { to: '/time', label: 'Time tracking', icon: Timer, order: 330, section: 'work' },
-    { to: '/workload', label: 'Workload', icon: Gauge, order: 340, section: 'work' },
+    { to: '/schedule', label: 'Schedule', description: 'Meetings and shifts in one week view', icon: CalendarClock, order: 320, section: 'work' },
+    { to: '/time', label: 'Time tracking', description: 'Timer and time entries per task', icon: Timer, order: 330, section: 'work' },
+    { to: '/workload', label: 'Workload', description: 'Hours across study, work and personal life', icon: Gauge, order: 340, section: 'main' },
   ],
-  dashboardWidgets: [{ id: 'workload', order: 45, component: WorkloadWidget }],
+  dashboardWidgets: [{ id: 'workload', order: 45, section: 'main', component: WorkloadWidget }],
 };
 
 export default workTimeModule;

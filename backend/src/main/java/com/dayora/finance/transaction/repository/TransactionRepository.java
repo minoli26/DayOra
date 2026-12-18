@@ -19,6 +19,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 
     boolean existsByUserIdAndCategoryIdIn(UUID userId, Collection<UUID> categoryIds);
 
+    /** Transactions that use a wallet, including transfers into it. */
+    @org.springframework.data.jpa.repository.Query(
+            "select count(t) from Transaction t where t.userId = :userId and (t.walletId = :walletId or t.toWalletId = :walletId)")
+    long countUsingWallet(UUID userId, UUID walletId);
+
     /** Net movement per wallet: [walletId, signed amount]. Expense and outgoing transfers are negative. */
     @Query("""
             select t.walletId, sum(case when t.type = com.dayora.finance.transaction.domain.Transaction.Type.INCOME

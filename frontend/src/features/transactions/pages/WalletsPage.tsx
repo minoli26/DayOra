@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Archive, ArrowLeftRight, Banknote, Building2, Plus, Smartphone } from 'lucide-react';
-import { Badge, Button, Card, ErrorBanner, Input, Modal, PageHeader, Select, Spinner, StatCard } from '@/components/ui';
+import { Archive, ArrowLeftRight, Banknote, Building2, CreditCard, PiggyBank, Plus, Smartphone, Trash2 } from 'lucide-react';
+import { Badge, Button, Card, ConfirmDialog, ErrorBanner, Input, Modal, PageHeader, Select, Spinner, StatCard } from '@/components/ui';
 import { formatLKR } from '@/lib/format';
 import { invalidateFinance } from '@/lib/queryClient';
-import { txApi, type WalletType } from '../api';
+import { txApi, type Wallet, type WalletType } from '../api';
 import { useWallets } from '../hooks';
 
-const ICONS: Record<WalletType, typeof Banknote> = { CASH: Banknote, BANK: Building2, EWALLET: Smartphone };
-const LABELS: Record<WalletType, string> = { CASH: 'Cash', BANK: 'Bank account', EWALLET: 'e-Wallet' };
+const ICONS: Record<WalletType, typeof Banknote> = { CASH: Banknote, BANK: Building2, EWALLET: Smartphone, CREDIT_CARD: CreditCard, SAVINGS: PiggyBank };
+const LABELS: Record<WalletType, string> = { CASH: 'Cash', BANK: 'Bank account', EWALLET: 'e-Wallet', CREDIT_CARD: 'Credit card', SAVINGS: 'Savings account' };
 
 /** E02-07: wallets with live balances; transfers move money without counting as income or expense. */
 export function WalletsPage() {
@@ -18,6 +18,11 @@ export function WalletsPage() {
   const archive = useMutation({
     mutationFn: ({ id, archived }: { id: string; archived: boolean }) => txApi.updateWallet(id, { archived }),
     onSuccess: invalidateFinance,
+  });
+  const [deleting, setDeleting] = useState<Wallet | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => txApi.deleteWallet(id),
+    onSuccess: async () => { await invalidateFinance(); setDeleting(null); },
   });
 
   if (isLoading || !data) return <Spinner />;
@@ -47,7 +52,10 @@ export function WalletsPage() {
                 {w.archived && <Badge>Archived</Badge>}
               </div>
               <p className={`mt-4 text-2xl font-semibold ${w.balance < 0 ? 'text-danger' : ''}`}>{formatLKR(w.balance)}</p>
-              <div className="mt-3 flex justify-end">
+              <div className="mt-3 flex justify-end gap-1">
+                <Button variant="ghost" size="sm" icon={<Trash2 className="h-4 w-4" />} onClick={() => { remove.reset(); setDeleting(w); }}>
+                  Delete
+                </Button>
                 <Button variant="ghost" size="sm" icon={<Archive className="h-4 w-4" />}
                         onClick={() => archive.mutate({ id: w.id, archived: !w.archived })}>
                   {w.archived ? 'Restore' : 'Archive'}
@@ -59,6 +67,12 @@ export function WalletsPage() {
       </div>
       <AddWalletModal open={adding} onClose={() => setAdding(false)} />
       <TransferModal open={transfer} onClose={() => setTransfer(false)} />
+      <ConfirmDialog open={deleting !== null} title={`Delete "${deleting?.name ?? ''}"?`} loading={remove.isPending}
+                     message={<div className="space-y-3">
+                       <p>Only a wallet you never used can be deleted. If it has transactions, archive it instead - that hides it but keeps your history.</p>
+                       <ErrorBanner error={remove.error} />
+                     </div>}
+                     onConfirm={() => deleting && remove.mutate(deleting.id)} onCancel={() => setDeleting(null)} />
     </div>
   );
 }
@@ -81,7 +95,8 @@ function AddWalletModal({ open, onClose }: { open: boolean; onClose: () => void 
         <Select label="Type" value={type} onChange={(e) => setType(e.target.value as WalletType)}>
           {Object.entries(LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
-        <Input label="Current balance (Rs.)" type="number" value={opening} onChange={(e) => setOpening(e.target.value)} />
+        <Input label="Current balance (Rs.)" type="number" value={opening} onChange={(e) => setOpening(e.target.value)}
+               hint={type === 'CREDIT_CARD' ? 'If you owe money on the card, enter it as a minus amount, e.g. -12000.' : undefined} />
       </div>
     </Modal>
   );

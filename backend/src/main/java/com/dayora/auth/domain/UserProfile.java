@@ -2,6 +2,7 @@ package com.dayora.auth.domain;
 
 import com.dayora.common.domain.UserOwnedEntity;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,6 +11,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalTime;
+import java.util.EnumSet;
+import java.util.Set;
 
 /** Personalisation captured during onboarding (E01-06) and editable later (E01-07). */
 @Getter
@@ -56,6 +59,11 @@ public class UserProfile extends UserOwnedEntity {
     @Column(name = "notify_email", nullable = false)
     private boolean notifyEmail = false;
 
+    /** Which parts of the app the user sees in the sidebar and dashboard. */
+    @Convert(converter = AreasConverter.class)
+    @Column(nullable = false, length = 100)
+    private Set<Area> areas = EnumSet.allOf(Area.class);
+
     @Column(name = "onboarding_completed", nullable = false)
     private boolean onboardingCompleted = false;
 
@@ -66,4 +74,21 @@ public class UserProfile extends UserOwnedEntity {
     public enum StudyTime { MORNING, AFTERNOON, EVENING, NIGHT }
 
     public enum Theme { LIGHT, DARK, SYSTEM }
+
+    /** Areas of the app a user can switch on or off. */
+    public enum Area {
+        STUDY, WORK, PERSONAL, MONEY;
+
+        public static final String ALL_CSV = "STUDY,WORK,PERSONAL,MONEY";
+
+        /** Sensible starting areas for a user type picked during onboarding. */
+        public static Set<Area> defaultsFor(UserType type) {
+            if (type == null) return EnumSet.allOf(Area.class);
+            return switch (type) {
+                case STUDENT -> EnumSet.of(STUDY, PERSONAL, MONEY);
+                case WORKER -> EnumSet.of(WORK, PERSONAL, MONEY);
+                case BOTH -> EnumSet.allOf(Area.class);
+            };
+        }
+    }
 }

@@ -13,6 +13,7 @@ import { recurringApi, type Bill, type RecurringItem } from '../api';
 import { dueLabel, scheduleLabel, statusTone } from '../utils';
 import { RecurringForm } from '../components/RecurringForm';
 import { SettleModal } from '../components/SettleModal';
+import { BillsSmartEntry } from '../components/BillsSmartEntry';
 
 type Tab = 'upcoming' | 'calendar' | 'recurring';
 
@@ -26,10 +27,11 @@ export function BillsPage() {
 
   return (
     <div>
-      <PageHeader title="Bills & recurring" description="Boarding fees, utilities, subscriptions and your regular income - never miss a due date."
+      <PageHeader title="Bills & recurring" description="Rent, phone and internet packages, subscriptions and your regular income. Add them once - every month after that they show up here by themselves."
                   actions={<>
-                    <Button variant="secondary" onClick={() => setForm({ open: true, direction: 'INCOME' })}>Add income</Button>
+                    <Button icon={<Plus className="h-4 w-4" />} onClick={() => setForm({ open: true, direction: 'INCOME' })}>Add income</Button>
                     <Button icon={<Plus className="h-4 w-4" />} onClick={() => setForm({ open: true, direction: 'EXPENSE' })}>Add payment</Button>
+                    <BillsSmartEntry />
                   </>} />
       <Tabs<Tab> value={tab} onChange={setTab}
                  tabs={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'calendar', label: 'Calendar' }, { value: 'recurring', label: 'All recurring' }]} />

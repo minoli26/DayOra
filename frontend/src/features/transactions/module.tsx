@@ -14,9 +14,9 @@ const transactionsModule: FeatureModule = {
     { path: 'wallets', element: <WalletsPage /> },
   ],
   nav: [
-    { to: '/transactions', label: 'Transactions', icon: Receipt, order: 100, mobile: true, section: 'finance' },
-    { to: '/wallets', label: 'Wallets', icon: Wallet, order: 110, section: 'finance' },
-    { to: '/categories', label: 'Categories', icon: Tags, order: 190, section: 'finance' },
+    { to: '/transactions', label: 'Transactions', description: 'Every income and expense', icon: Receipt, order: 100, mobile: true, section: 'finance' },
+    { to: '/wallets', label: 'Wallets', description: 'Cash, bank and card balances', icon: Wallet, order: 110, section: 'finance' },
+    { to: '/categories', label: 'Categories', description: 'Organise how spending is grouped', icon: Tags, order: 190, section: 'finance' },
   ],
   dashboardWidgets: [{ id: 'money', order: 10, span: 2, component: MoneyWidget }],
 };

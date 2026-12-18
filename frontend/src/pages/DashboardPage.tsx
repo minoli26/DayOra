@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, LayoutDashboard } from 'lucide-react';
-import { dashboardWidgets, navItems } from '@/app/registry';
+import { dashboardWidgets } from '@/app/registry';
+import { areaPath, useEnabledAreas } from '@/app/areas';
 import { EmptyState } from '@/components/ui';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/cn';
@@ -14,8 +15,9 @@ function greeting(hour: number) {
 /** Today dashboard shell. Each feature adds its own widget (money summary, budgets, bills, goals...). */
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
-  const widgets = dashboardWidgets();
-  const shortcuts = navItems().filter((i) => i.section === 'finance').slice(0, 4);
+  const areas = useEnabledAreas();
+  // Only the areas the user switched on; widgets without an area (e.g. general ones) always show.
+  const widgets = dashboardWidgets().filter((w) => w.section === 'main' || areas.some((a) => a.section === w.section));
   const today = new Date();
   const span = { 1: '', 2: 'lg:col-span-2', 3: 'lg:col-span-3' } as const;
 
@@ -35,12 +37,12 @@ export function DashboardPage() {
           <p className="mt-2 max-w-xl text-sm text-white/85 sm:text-base">
             Manage your money. Organise your time. Balance your life.
           </p>
-          {shortcuts.length > 0 && (
+          {areas.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-2">
-              {shortcuts.map((s) => {
+              {areas.map((s) => {
                 const Icon = s.icon;
                 return (
-                  <Link key={s.to} to={s.to}
+                  <Link key={s.code} to={areaPath(s)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/25">
                     <Icon className="h-4 w-4" /> {s.label} <ArrowRight className="h-3.5 w-3.5 opacity-70" />
                   </Link>

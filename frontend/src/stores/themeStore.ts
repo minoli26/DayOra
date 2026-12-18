@@ -11,10 +11,19 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: 'system',
+      theme: 'light',
       setTheme: (theme) => set({ theme }),
     }),
-    { name: 'dayora-theme' },
+    {
+      name: 'dayora-theme',
+      // v1: the app starts in light mode. Anyone who only had the old "follow my device" default is moved to light;
+      // dark (or "system" picked on purpose later) is still available from the toggle and Settings.
+      version: 1,
+      migrate: (stored) => {
+        const s = stored as { theme?: Theme };
+        return { theme: !s?.theme || s.theme === 'system' ? 'light' : s.theme } as ThemeState;
+      },
+    },
   ),
 );
 

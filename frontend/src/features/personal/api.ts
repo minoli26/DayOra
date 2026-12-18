@@ -36,6 +36,10 @@ export interface ShoppingItem {
 }
 export interface ShoppingRequest { name: string; quantity?: string; kind: ShoppingKind; estimatedPrice?: number | null }
 
+export interface PersonalList { id: string; name: string; icon: string; itemCount: number; openCount: number }
+export interface ListRequest { name: string; icon: string }
+export interface ListItem { id: string; listId: string; text: string; note: string | null; done: boolean }
+
 export const personalApi = {
   tasks: (view: TaskView) => api<PersonalTask[]>('/api/personal-tasks', { query: { view } }),
   createTask: (req: PersonalTaskRequest) => api<PersonalTask>('/api/personal-tasks', { method: 'POST', body: req }),
@@ -64,6 +68,18 @@ export const personalApi = {
   buy: (id: string, req: { price: number | null; recordExpense: boolean }) => api<ShoppingItem>(`/api/shopping-items/${id}/buy`, { method: 'POST', body: req }),
   unbuy: (id: string) => api<ShoppingItem>(`/api/shopping-items/${id}/unbuy`, { method: 'POST' }),
   clearBought: () => api<void>('/api/shopping-items/bought', { method: 'DELETE' }),
+
+  lists: () => api<PersonalList[]>('/api/lists'),
+  list: (id: string) => api<PersonalList>(`/api/lists/${id}`),
+  createList: (req: ListRequest) => api<PersonalList>('/api/lists', { method: 'POST', body: req }),
+  updateList: (id: string, req: ListRequest) => api<PersonalList>(`/api/lists/${id}`, { method: 'PUT', body: req }),
+  removeList: (id: string) => api<void>(`/api/lists/${id}`, { method: 'DELETE' }),
+  listItems: (id: string) => api<ListItem[]>(`/api/lists/${id}/items`),
+  addListItem: (id: string, text: string) => api<ListItem>(`/api/lists/${id}/items`, { method: 'POST', body: { text } }),
+  updateListItem: (id: string, itemId: string, patch: { text?: string; note?: string; done?: boolean }) =>
+    api<ListItem>(`/api/lists/${id}/items/${itemId}`, { method: 'PUT', body: patch }),
+  removeListItem: (id: string, itemId: string) => api<void>(`/api/lists/${id}/items/${itemId}`, { method: 'DELETE' }),
+  clearDoneItems: (id: string) => api<void>(`/api/lists/${id}/items/done`, { method: 'DELETE' }),
 };
 
 export const CATEGORY_LABEL: Record<PersonalCategory, string> = { HOME: 'Home', HEALTH: 'Health', ERRANDS: 'Errands', SOCIAL: 'Social', FAMILY: 'Family', OTHER: 'Other' };

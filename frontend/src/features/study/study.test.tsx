@@ -26,6 +26,9 @@ describe('study - academic structure', () => {
     renderWithProviders(<ModulesPage />);
     expect(await screen.findByText('Start your semester')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save semester' })).toBeDisabled();
+    // an empty (204) answer must not show an error banner
+    await waitFor(() => expect(screen.queryByText(/is undefined/)).not.toBeInTheDocument());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('lists modules of the active semester with week progress', async () => {

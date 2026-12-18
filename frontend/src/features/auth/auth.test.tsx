@@ -77,17 +77,32 @@ describe('auth feature', () => {
     expect(await screen.findByText('Onboarding wizard')).toBeInTheDocument();
   });
 
-  it('onboarding wizard walks through 3 steps and saves the profile', async () => {
+  it('onboarding needs at least one area', async () => {
+    mockFetch(() => [200, user(true)]);
+    renderWithProviders(withRoutes(<OnboardingPage />, '/onboarding-test'), { route: '/onboarding-test' });
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    for (const name of [/^Money/, /^Study/, /^Personal/]) await userEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByText('Pick at least one.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  });
+
+  it('onboarding wizard walks through 4 steps and saves the profile', async () => {
     const spy = mockFetch(() => [200, user(true)]);
     renderWithProviders(withRoutes(<OnboardingPage />, '/onboarding-test'), { route: '/onboarding-test' });
-    await userEvent.click(screen.getByRole('button', { name: /Both/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Working/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    // areas step: a working person starts with Money, Work and Personal; they add Study (external degree)
+    expect(screen.getByRole('button', { name: /^Study/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^Work/ })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: /^Study/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByLabelText(/Payday/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
     await waitFor(() => expect(spy).toHaveBeenCalled());
     const body = JSON.parse(String((spy.mock.calls[0][1] as RequestInit).body));
-    expect(body).toMatchObject({ userType: 'BOTH', incomeType: 'ALLOWANCE', currency: 'LKR', paydayDay: 1 });
+    expect(body).toMatchObject({ userType: 'WORKER', incomeType: 'ALLOWANCE', currency: 'LKR', paydayDay: 1 });
+    expect([...body.areas].sort()).toEqual(['MONEY', 'PERSONAL', 'STUDY', 'WORK']);
     expect(await screen.findByText('Dashboard')).toBeInTheDocument();
   });
 });

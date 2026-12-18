@@ -1,8 +1,9 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders, mockFetch } from '@/test/utils';
 import { groupByDay, selectableCategories, validateTransaction } from './utils';
 import { TransactionForm } from './components/TransactionForm';
+import { WalletsPage } from './pages/WalletsPage';
 import type { Category, Transaction } from './api';
 
 const cat = (id: string, name: string, children: Category[] = []): Category =>
@@ -65,5 +66,22 @@ describe('transactions feature', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const post = calls.find((c) => c.init?.method === 'POST')!;
     expect(JSON.parse(String(post.init!.body))).toMatchObject({ type: 'EXPENSE', amount: 80, categoryId: 'tea', walletId: 'w1', note: 'tea' });
+  });
+});
+
+describe('wallets - delete', () => {
+  it('explains why a used wallet cannot be deleted', async () => {
+    const wallets = { totalBalance: 0, wallets: [{ id: 'w1', name: 'Old card', type: 'CREDIT_CARD', openingBalance: 0, balance: 0, archived: false }] };
+    mockFetch((_url, init) => {
+      if (init?.method === 'DELETE') {
+        return [400, { code: 'WALLET_IN_USE', message: "This wallet has 3 transactions, so it can't be deleted. Archive it to hide it instead." }];
+      }
+      return [200, wallets];
+    });
+    renderWithProviders(<WalletsPage />);
+    expect(await screen.findByText('Credit card')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/has 3 transactions/)).toBeInTheDocument();
   });
 });

@@ -1,22 +1,26 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Menu, Moon, Sparkles, Sun, Sunrise, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ChevronDown, LayoutDashboard, Menu, Moon, SlidersHorizontal, Sun, Sunrise, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { headerItems, navItems, SECTIONS, type NavItem } from './registry';
+import { headerItems, useNavItems, type NavItem } from './registry';
+import { AREAS, areaBySection, areaBySlug, areaPath, useEnabledAreas, type Area } from './areas';
 import { useThemeStore, resolveDark } from '@/stores/themeStore';
 
 const home: NavItem = { to: '/', label: 'Today', icon: LayoutDashboard, order: 0, mobile: true, section: 'main' };
 
-function SideLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
+const matches = (pathname: string, to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));
+
+function SideLink({ item, onClick, nested }: { item: NavItem; onClick?: () => void; nested?: boolean }) {
   const Icon = item.icon;
   return (
     <NavLink
       to={item.to}
-      end={item.to === '/'}
+      end={item.end || item.to === '/'}
       onClick={onClick}
       className={({ isActive }) =>
         cn(
-          'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+          'group relative flex items-center gap-3 rounded-xl text-sm font-medium transition-all',
+          nested ? 'px-3 py-2' : 'px-3 py-2.5',
           isActive
             ? 'bg-gradient-to-r from-brand/15 to-brand-2/5 text-brand shadow-sm ring-1 ring-brand/15'
             : 'text-muted hover:bg-surface-2 hover:text-fg',
@@ -25,12 +29,46 @@ function SideLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
     >
       {({ isActive }) => (
         <>
-          {isActive && <span className="gradient-brand absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full" aria-hidden />}
-          <Icon className={cn('h-[18px] w-[18px] transition-transform group-hover:scale-110', isActive && 'text-brand')} aria-hidden />
+          {isActive && !nested && <span className="gradient-brand absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full" aria-hidden />}
+          <Icon className={cn(nested ? 'h-4 w-4' : 'h-[18px] w-[18px]', 'transition-transform group-hover:scale-110', isActive && 'text-brand')} aria-hidden />
           {item.label}
         </>
       )}
     </NavLink>
+  );
+}
+
+/** One area in the sidebar: the area link, plus its pages underneath while you are inside it. */
+function AreaGroup({ area, pages, open, onClick }: { area: Area; pages: NavItem[]; open: boolean; onClick?: () => void }) {
+  const Icon = area.icon;
+  const location = useLocation();
+  const onHub = location.pathname === areaPath(area);
+  return (
+    <div className="flex flex-col gap-1">
+      <Link
+        to={areaPath(area)}
+        onClick={onClick}
+        aria-current={onHub ? 'page' : undefined}
+        aria-expanded={open}
+        className={cn(
+          'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all',
+          open ? 'text-fg' : 'text-muted hover:bg-surface-2 hover:text-fg',
+          onHub && 'bg-gradient-to-r from-brand/15 to-brand-2/5 text-brand ring-1 ring-brand/15',
+        )}
+      >
+        {open && <span className="gradient-brand absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full" aria-hidden />}
+        <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', area.tile)}>
+          <Icon className="h-4 w-4" aria-hidden />
+        </span>
+        {area.label}
+        <ChevronDown className={cn('ml-auto h-4 w-4 opacity-50 transition-transform', !open && '-rotate-90')} aria-hidden />
+      </Link>
+      {open && (
+        <div className="ml-[22px] flex animate-fade-in flex-col gap-0.5 border-l border-border/70 pl-3">
+          {pages.map((i) => <SideLink key={i.to} item={i} onClick={onClick} nested />)}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -49,30 +87,55 @@ function ThemeToggle() {
   );
 }
 
-/** Responsive shell: sidebar on desktop, top bar + bottom navigation on mobile (E00-03, E28-01). */
+/**
+ * Responsive shell: sidebar on desktop, top bar + bottom navigation on mobile (E00-03, E28-01).
+ * The sidebar shows Today, then only the areas the user switched on (Money, Study, Work, Personal). Clicking an area
+ * opens its overview page; the area you are in expands to show its pages.
+ */
 export function AppLayout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const items = [home, ...navItems()];
-  const mobileItems = items.filter((i) => i.mobile).slice(0, 4);
+  const all = useNavItems();
+  const enabled = useEnabledAreas();
   const header = headerItems();
-  const current = [...items].sort((a, b) => b.to.length - a.to.length)
-    .find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)));
+  const account = all.filter((i) => i.section === 'account');
+  // Pages that cover every area (e.g. Workload) sit under Today, not inside one area.
+  const common = all.filter((i) => (i.section ?? 'main') === 'main');
+
+  const page = [home, ...all].sort((a, b) => b.to.length - a.to.length).find((i) => matches(location.pathname, i.to));
+  const currentArea = location.pathname.startsWith('/area/')
+    ? areaBySlug(location.pathname.split('/')[2])
+    : areaBySection(page?.section);
+  // A page from a switched-off area (opened by link) still shows its area so you are never lost.
+  const shown = AREAS.filter((a) => enabled.includes(a) || a === currentArea);
+  const pagesOf = (a: Area) => all.filter((i) => i.section === a.section);
 
   const nav = (onClick?: () => void) => (
-    <nav className="flex flex-col gap-5" aria-label="Main">
-      {SECTIONS.map((s) => {
-        const list = items.filter((i) => (i.section ?? 'main') === s.key);
-        if (list.length === 0) return null;
-        return (
-          <div key={s.key} className="flex flex-col gap-1">
-            {s.label && <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted/80">{s.label}</p>}
-            {list.map((i) => <SideLink key={i.to} item={i} onClick={onClick} />)}
-          </div>
-        );
-      })}
+    <nav className="flex flex-col gap-1.5" aria-label="Main">
+      <SideLink item={home} onClick={onClick} />
+      {common.map((i) => <SideLink key={i.to} item={i} onClick={onClick} />)}
+      <p className="mb-1 mt-4 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted/80">Areas</p>
+      {shown.map((a) => (
+        <AreaGroup key={a.code} area={a} pages={pagesOf(a)} open={a === currentArea} onClick={onClick} />
+      ))}
+      <div className="my-3 border-t border-border/70" />
+      {account.map((i) => <SideLink key={i.to} item={i} onClick={onClick} />)}
     </nav>
   );
+
+  const onHub = location.pathname.startsWith('/area/');
+  const crumbs: { label: string; to?: string }[] = [];
+  if (location.pathname === '/') crumbs.push({ label: 'Today' });
+  else if (page?.section === 'account') crumbs.push({ label: page.label });
+  else {
+    if (currentArea) crumbs.push({ label: currentArea.label, to: areaPath(currentArea) });
+    if (!onHub && page && page.to !== '/') crumbs.push({ label: page.label });
+  }
+
+  const mobileItems: { to: string; label: string; icon: NavItem['icon']; end?: boolean }[] = [
+    { to: '/', label: 'Today', icon: LayoutDashboard, end: true },
+    ...enabled.map((a) => ({ to: areaPath(a), label: a.label, icon: a.icon })),
+  ];
 
   return (
     <div className="min-h-screen md:flex">
@@ -83,10 +146,10 @@ export function AppLayout() {
       <aside className="glass sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r px-4 py-6 md:flex">
         <Brand />
         <div className="mt-8 flex-1 overflow-y-auto pl-1">{nav()}</div>
-        <div className="mt-4 rounded-2xl border border-brand/15 bg-gradient-to-br from-brand/10 via-transparent to-brand-2/10 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-brand" /> Smart insights</div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">The unified calendar, safe-to-spend and your Life Balance Score arrive in Sprint 3.</p>
-        </div>
+        <Link to="/settings#areas"
+              className="mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-surface-2 hover:text-fg">
+          <SlidersHorizontal className="h-3.5 w-3.5" /> Choose which areas you see
+        </Link>
       </aside>
 
       {open && (
@@ -110,12 +173,18 @@ export function AppLayout() {
             <Menu className="h-5 w-5" />
           </button>
           <div className="md:hidden"><Brand compact /></div>
-          {current && (
-            <div className="hidden items-center gap-2 text-sm md:flex">
-              <span className="text-muted">DayOra</span>
-              <span className="text-muted/50">/</span>
-              <span className="font-semibold">{current.label}</span>
-            </div>
+          {crumbs.length > 0 && (
+            <nav className="hidden items-center gap-2 text-sm md:flex" aria-label="Breadcrumb">
+              <Link to="/" className="text-muted hover:text-fg">DayOra</Link>
+              {crumbs.map((c, i) => (
+                <span key={c.label} className="flex items-center gap-2">
+                  <span className="text-muted/50">/</span>
+                  {c.to && i < crumbs.length - 1
+                    ? <Link to={c.to} className="text-muted hover:text-fg">{c.label}</Link>
+                    : <span className="font-semibold">{c.label}</span>}
+                </span>
+              ))}
+            </nav>
           )}
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
@@ -131,13 +200,14 @@ export function AppLayout() {
              style={{ gridTemplateColumns: `repeat(${mobileItems.length + 1}, minmax(0, 1fr))` }} aria-label="Bottom">
           {mobileItems.map((i) => {
             const Icon = i.icon;
+            const active = i.end ? location.pathname === '/' : (currentArea && areaPath(currentArea) === i.to);
             return (
-              <NavLink key={i.to} to={i.to} end={i.to === '/'}
-                       className={({ isActive }) => cn('flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-colors',
-                         isActive ? 'bg-brand/10 text-brand' : 'text-muted')}>
+              <Link key={i.to} to={i.to}
+                    className={cn('flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-colors',
+                      active ? 'bg-brand/10 text-brand' : 'text-muted')}>
                 <Icon className="h-5 w-5" aria-hidden />
                 {i.label}
-              </NavLink>
+              </Link>
             );
           })}
           <button type="button" onClick={() => setOpen(true)} className="flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold text-muted">

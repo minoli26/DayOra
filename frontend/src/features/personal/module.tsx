@@ -1,12 +1,15 @@
-import { ListChecks, Repeat, ShoppingCart, Sprout } from 'lucide-react';
+import { ListChecks, ListPlus, Repeat, ShoppingCart, Sprout } from 'lucide-react';
 import type { FeatureModule } from '@/app/registry';
 import { PersonalTasksPage } from './pages/PersonalTasksPage';
 import { RoutinesPage } from './pages/RoutinesPage';
 import { HabitsPage } from './pages/HabitsPage';
 import { ShoppingPage } from './pages/ShoppingPage';
+import { ListsPage } from './pages/ListsPage';
+import { ListPage } from './pages/ListPage';
+import { useListNav } from './lists';
 import { TodayPersonalWidget } from './widgets/TodayPersonalWidget';
 
-/** E17 Personal - to-dos, routines, habits and the shopping list. */
+/** E17 Personal - to-dos, routines, habits, the shopping list and the user's own lists. */
 const personalModule: FeatureModule = {
   id: 'personal',
   routes: [
@@ -14,13 +17,18 @@ const personalModule: FeatureModule = {
     { path: 'routines', element: <RoutinesPage /> },
     { path: 'habits', element: <HabitsPage /> },
     { path: 'shopping', element: <ShoppingPage /> },
+    { path: 'lists', element: <ListsPage /> },
+    { path: 'lists/:id', element: <ListPage /> },
   ],
   nav: [
-    { to: '/todos', label: 'To-dos', icon: ListChecks, order: 400, section: 'personal' },
-    { to: '/routines', label: 'Routines', icon: Repeat, order: 410, section: 'personal' },
-    { to: '/habits', label: 'Habits', icon: Sprout, order: 420, section: 'personal' },
-    { to: '/shopping', label: 'Shopping list', icon: ShoppingCart, order: 430, section: 'personal' },
+    { to: '/todos', label: 'To-dos', description: 'Personal tasks for today and this week', icon: ListChecks, order: 400, section: 'personal' },
+    { to: '/routines', label: 'Routines', description: 'Daily step-by-step checklists', icon: Repeat, order: 410, section: 'personal' },
+    { to: '/habits', label: 'Habits', description: 'Check-ins, streaks and a 12-week grid', icon: Sprout, order: 420, section: 'personal' },
+    { to: '/shopping', label: 'Shopping list', description: 'Things to buy, saved as expenses when bought', icon: ShoppingCart, order: 430, section: 'personal' },
+    { to: '/lists', label: 'My lists', description: 'Make your own lists: books to read, packing, gift ideas...', icon: ListPlus, order: 490, section: 'personal', end: true },
   ],
+  // each list the user makes gets its own link under Personal
+  useNav: useListNav,
   dashboardWidgets: [{ id: 'personal-today', order: 50, component: TodayPersonalWidget }],
 };
 

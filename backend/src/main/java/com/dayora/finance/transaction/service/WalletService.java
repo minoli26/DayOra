@@ -1,6 +1,7 @@
 package com.dayora.finance.transaction.service;
 
 import com.dayora.common.domain.Money;
+import com.dayora.common.exception.BadRequestException;
 import com.dayora.common.exception.NotFoundException;
 import com.dayora.finance.transaction.domain.Wallet;
 import com.dayora.finance.transaction.dto.TransactionDtos.WalletDto;
@@ -72,6 +73,21 @@ public class WalletService {
         if (req.type() != null) w.setType(req.type());
         if (req.archived() != null) w.setArchived(req.archived());
         return toDto(w, balances(userId));
+    }
+
+    /**
+     * Deletes a wallet that was never used (e.g. added by mistake). A wallet with transactions must be archived
+     * instead, so the history and the other balances stay correct.
+     */
+    @Transactional
+    public void delete(UUID userId, UUID id) {
+        Wallet w = get(userId, id);
+        long used = transactions.countUsingWallet(userId, id);
+        if (used > 0) {
+            throw new BadRequestException("WALLET_IN_USE", "This wallet has " + used + (used == 1 ? " transaction" : " transactions")
+                    + ", so it can't be deleted. Archive it to hide it instead.");
+        }
+        wallets.delete(w);
     }
 
     @Transactional(readOnly = true)

@@ -31,5 +31,5 @@ public class Wallet extends UserOwnedEntity {
     @Column(nullable = false)
     private boolean archived;
 
-    public enum Type { CASH, BANK, EWALLET }
+    public enum Type { CASH, BANK, EWALLET, CREDIT_CARD, SAVINGS }
 }

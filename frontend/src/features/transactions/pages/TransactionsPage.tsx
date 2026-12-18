@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight, ChevronLeft, ChevronRight, Filter, MoreVertical, Paperclip, Pencil, Plus, Receipt, Star, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Filter, MoreVertical, Paperclip, Pencil, Plus, Receipt, Star, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CategoryIcon, ConfirmDialog, EmptyState, ErrorBanner, Input, PageHeader, Select, Spinner } from '@/components/ui';
 import { dayLabel, formatLKR, formatTime } from '@/lib/format';
 import { invalidateFinance, queryClient } from '@/lib/queryClient';
 import { cn } from '@/lib/cn';
 import { txApi, type Transaction, type TransactionFilter, type TxType } from '../api';
+import { SmartEntryButton } from '@/features/smart-entry/components/SmartEntryButton';
 import { useCategories, useWallets } from '../hooks';
 import { groupByDay, INCOME_LABELS } from '../utils';
 import { CategorySelect } from '../components/CategorySelect';
@@ -62,8 +63,9 @@ export function TransactionsPage() {
         description="Every rupee in and out, grouped by day."
         actions={<>
           <Button variant="secondary" icon={<Filter className="h-4 w-4" />} onClick={() => setShowFilters(!showFilters)}>Filters</Button>
-          <Button variant="secondary" icon={<ArrowLeftRight className="h-4 w-4" />} onClick={() => setForm({ open: true, type: 'INCOME' })}>Add income</Button>
+          <Button icon={<Plus className="h-4 w-4" />} onClick={() => setForm({ open: true, type: 'INCOME' })}>Add income</Button>
           <Button icon={<Plus className="h-4 w-4" />} onClick={() => setForm({ open: true, type: 'EXPENSE' })}>Add expense</Button>
+          <SmartEntryButton />
         </>}
       />
 

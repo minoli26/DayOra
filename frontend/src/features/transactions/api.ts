@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 export type TxType = 'EXPENSE' | 'INCOME' | 'TRANSFER';
 export type PaymentMethod = 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'EWALLET' | 'OTHER';
 export type IncomeType = 'ALLOWANCE' | 'SALARY' | 'PART_TIME' | 'SCHOLARSHIP' | 'OTHER';
-export type WalletType = 'CASH' | 'BANK' | 'EWALLET';
+export type WalletType = 'CASH' | 'BANK' | 'EWALLET' | 'CREDIT_CARD' | 'SAVINGS';
 
 export interface Transaction {
   id: string;
@@ -150,6 +150,8 @@ export const txApi = {
     api<Wallet>('/api/wallets', { method: 'POST', body: req }),
   updateWallet: (id: string, req: { name?: string; type?: WalletType; archived?: boolean }) =>
     api<Wallet>(`/api/wallets/${id}`, { method: 'PATCH', body: req }),
+  /** Only for wallets with no transactions; used ones are archived instead. */
+  deleteWallet: (id: string) => api<void>(`/api/wallets/${id}`, { method: 'DELETE' }),
   transfer: (req: { fromWalletId: string; toWalletId: string; amount: number; note?: string }) =>
     api<Transaction>('/api/wallets/transfer', { method: 'POST', body: req }),
 

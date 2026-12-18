@@ -10,7 +10,7 @@ const sharedModule: FeatureModule = {
     { path: 'groups', element: <GroupsPage /> },
     { path: 'groups/:id', element: <GroupDetailPage /> },
   ],
-  nav: [{ to: '/groups', label: 'Shared', icon: Users, order: 150, section: 'finance' }],
+  nav: [{ to: '/groups', label: 'Shared', description: 'Split expenses with friends', icon: Users, order: 150, section: 'finance' }],
 };
 
 export default sharedModule;

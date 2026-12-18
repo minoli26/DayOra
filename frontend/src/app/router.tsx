@@ -3,6 +3,7 @@ import { AppLayout } from './AppLayout';
 import { Compose, ProtectedRoute, PublicOnlyRoute } from './ProtectedRoute';
 import { collect, modules, type FeatureModule } from './registry';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { AreaPage } from '@/pages/AreaPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AuthMissingPage } from '@/pages/AuthMissingPage';
 
@@ -24,7 +25,11 @@ export function buildRoutes(list: FeatureModule[] = modules): RouteObject[] {
     {
       path: '/',
       element: protect(<AppLayout />),
-      children: [{ index: true, element: <DashboardPage /> }, ...collect((m) => m.routes, list)],
+      children: [
+        { index: true, element: <DashboardPage /> },
+        { path: 'area/:slug', element: <AreaPage /> },
+        ...collect((m) => m.routes, list),
+      ],
     },
     { path: '*', element: <NotFoundPage /> },
   ];

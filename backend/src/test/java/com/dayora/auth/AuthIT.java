@@ -9,6 +9,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.util.List;
 import java.util.Map;
 
 import static com.dayora.support.TestUsers.json;
@@ -129,13 +130,35 @@ class AuthIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.profile.onboardingCompleted").value(true))
                 .andExpect(jsonPath("$.profile.currency").value("LKR"))
-                .andExpect(jsonPath("$.profile.paydayDay").value(25));
+                .andExpect(jsonPath("$.profile.paydayDay").value(25))
+                .andExpect(jsonPath("$.profile.areas.length()").value(4));
 
         mvc.perform(u.auth(put("/api/me/profile")).contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("theme", "DARK", "name", "Nimal P"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.profile.theme").value("DARK"))
                 .andExpect(jsonPath("$.name").value("Nimal P"));
+
+        // choose which areas show in the app; an empty choice is rejected
+        mvc.perform(u.auth(put("/api/me/profile")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("areas", List.of("WORK", "MONEY")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profile.areas.length()").value(2))
+                .andExpect(jsonPath("$.profile.areas[0]").value("WORK"))
+                .andExpect(jsonPath("$.profile.areas[1]").value("MONEY"));
+        mvc.perform(u.auth(put("/api/me/profile")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("areas", List.of()))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void onboardingPicksAreasFromUserType() throws Exception {
+        TestUser u = TestUsers.register(mvc);
+        mvc.perform(u.auth(put("/api/me/onboarding")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("userType", "WORKER", "incomeType", "SALARY"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profile.areas.length()").value(3))
+                .andExpect(jsonPath("$.profile.areas[0]").value("WORK"));
     }
 
     @Test

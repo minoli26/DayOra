@@ -7,7 +7,12 @@ export interface SessionUser {
   name: string;
   email: string;
   role: 'USER' | 'ADMIN';
-  profile?: { onboardingCompleted?: boolean; theme?: 'LIGHT' | 'DARK' | 'SYSTEM' };
+  profile?: {
+    onboardingCompleted?: boolean;
+    theme?: 'LIGHT' | 'DARK' | 'SYSTEM';
+    /** Areas of the app the user has switched on (see app/areas.ts). */
+    areas?: ('STUDY' | 'WORK' | 'PERSONAL' | 'MONEY')[];
+  };
 }
 
 interface AuthState {

@@ -52,7 +52,12 @@ function HabitModal({ open, habit, onClose }: { open: boolean; habit?: Habit; on
   );
 }
 
-/** 12-week check-in grid, one column per week (Monday on top). */
+const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'];
+
+/**
+ * 12-week check-in grid: each square is one day, one column per week (Monday on top, this week on the right).
+ * A coloured square means the habit was done that day; today has an outline.
+ */
 function HabitGrid({ habit, today }: { habit: Habit; today: Date }) {
   const set = new Set(habit.checkins);
   const end = new Date(today);
@@ -65,17 +70,31 @@ function HabitGrid({ habit, today }: { habit: Habit; today: Date }) {
   }
   const t = isoDate(today);
   return (
-    <div className="flex gap-1" role="img" aria-label={`${habit.name}: ${habit.checkins.length} check-ins in the last ${WEEKS} weeks`}>
-      {weeks.map((w, i) => (
-        <div key={i} className="flex flex-col gap-1">
-          {w.map((d) => {
-            const key = isoDate(d);
-            const future = key > t;
-            return <span key={key} title={`${formatDate(d, { day: 'numeric', month: 'short' })}${set.has(key) ? ' - done' : ''}`}
-                         className={cn('h-3 w-3 rounded-sm', future ? 'bg-transparent' : !set.has(key) && 'bg-surface-2')} style={set.has(key) ? { background: habit.color } : undefined} />;
-          })}
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between text-xs text-muted">
+        <span>Last {WEEKS} weeks - each square is one day</span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded-sm bg-surface-2 ring-1 ring-inset ring-border" aria-hidden /> Missed
+          <span className="ml-2 h-3 w-3 rounded-sm" style={{ background: habit.color }} aria-hidden /> Done
+        </span>
+      </div>
+      <div className="flex gap-1" role="img" aria-label={`${habit.name}: ${habit.checkins.length} check-ins in the last ${WEEKS} weeks`}>
+        <div className="mr-1 flex flex-col gap-1 text-[10px] leading-3 text-muted" aria-hidden>
+          {DAY_LABELS.map((l, i) => <span key={i} className="h-3">{l}</span>)}
         </div>
-      ))}
+        {weeks.map((w, i) => (
+          <div key={i} className="flex flex-col gap-1">
+            {w.map((d) => {
+              const key = isoDate(d);
+              const future = key > t;
+              return <span key={key} title={`${formatDate(d, { weekday: 'short', day: 'numeric', month: 'short' })}${set.has(key) ? ' - done' : future ? '' : ' - missed'}`}
+                           className={cn('h-3 w-3 rounded-sm', future ? 'bg-transparent' : !set.has(key) && 'bg-surface-2',
+                             key === t && 'ring-2 ring-brand ring-offset-1 ring-offset-surface')}
+                           style={set.has(key) ? { background: habit.color } : undefined} />;
+            })}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

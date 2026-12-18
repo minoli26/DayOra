@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Briefcase, GraduationCap, Layers, Moon, Wallet } from 'lucide-react';
+import { Briefcase, Check, GraduationCap, Layers, Moon, Wallet } from 'lucide-react';
 import { Button, ErrorBanner, Input, Select } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/stores/authStore';
+import { AREAS, defaultAreasFor, type AreaCode } from '@/app/areas';
 import { AuthLayout } from '../components/AuthLayout';
 import { authApi, type IncomeType, type OnboardingRequest, type StudyTime, type UserType } from '../api';
 
@@ -29,9 +30,9 @@ const STUDY_TIMES: { value: StudyTime; label: string }[] = [
   { value: 'NIGHT', label: 'Night' },
 ];
 
-const STEPS = ['About you', 'Money', 'Your day'];
+const STEPS = ['About you', 'Your areas', 'Money', 'Your day'];
 
-/** E01-06: 3-step wizard. Currency defaults to Rs. (LKR); every value can be changed later in Settings. */
+/** E01-06: 4-step wizard (the areas step picks what shows in the menu). Currency defaults to Rs. (LKR); every value can be changed later in Settings. */
 export function OnboardingPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -46,7 +47,11 @@ export function OnboardingPage() {
     sleepStart: '23:00',
     sleepEnd: '06:30',
     preferredStudyTime: 'EVENING',
+    areas: defaultAreasFor('STUDENT'),
   });
+  const areas = form.areas ?? [];
+  const toggleArea = (code: AreaCode) =>
+    setForm({ ...form, areas: areas.includes(code) ? areas.filter((a) => a !== code) : [...areas, code] });
   const [error, setError] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
 
@@ -66,7 +71,7 @@ export function OnboardingPage() {
   }
 
   return (
-    <AuthLayout title={`Welcome${name ? `, ${name.split(' ')[0]}` : ''}!`} subtitle="Three quick questions so DayOra fits your life.">
+    <AuthLayout title={`Welcome${name ? `, ${name.split(' ')[0]}` : ''}!`} subtitle="Four quick questions so DayOra fits your life.">
       <ol className="mb-6 flex gap-2" aria-label="Progress">
         {STEPS.map((s, i) => (
           <li key={s} className="flex-1">
@@ -84,7 +89,7 @@ export function OnboardingPage() {
             const Icon = t.icon;
             const active = form.userType === t.value;
             return (
-              <button key={t.value} type="button" onClick={() => setForm({ ...form, userType: t.value })} aria-pressed={active}
+              <button key={t.value} type="button" onClick={() => setForm({ ...form, userType: t.value, areas: defaultAreasFor(t.value) })} aria-pressed={active}
                       className={cn('flex items-center gap-3 rounded-xl border p-3 text-left transition-colors',
                         active ? 'border-brand bg-brand/5' : 'border-border hover:bg-surface-2')}>
                 <Icon className={cn('h-5 w-5', active ? 'text-brand' : 'text-muted')} />
@@ -99,6 +104,33 @@ export function OnboardingPage() {
       )}
 
       {step === 1 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="label mb-1">What will you use DayOra for?</legend>
+          <p className="mb-2 text-xs text-muted">Only these show in your menu. You can change this any time in Settings.</p>
+          {AREAS.map((a) => {
+            const Icon = a.icon;
+            const active = areas.includes(a.code);
+            return (
+              <button key={a.code} type="button" onClick={() => toggleArea(a.code)} aria-pressed={active}
+                      className={cn('flex items-center gap-3 rounded-xl border p-3 text-left transition-colors',
+                        active ? 'border-brand bg-brand/5' : 'border-border hover:bg-surface-2')}>
+                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', a.tile)}><Icon className="h-5 w-5" /></span>
+                <span className="flex-1">
+                  <span className="block text-sm font-medium">{a.label}</span>
+                  <span className="block text-xs text-muted">{a.tagline}</span>
+                </span>
+                <span className={cn('flex h-5 w-5 items-center justify-center rounded-md border',
+                  active ? 'border-brand bg-brand text-white' : 'border-border')}>
+                  {active && <Check className="h-3.5 w-3.5" />}
+                </span>
+              </button>
+            );
+          })}
+          {areas.length === 0 && <p className="text-xs text-danger">Pick at least one.</p>}
+        </fieldset>
+      )}
+
+      {step === 2 && (
         <div className="flex flex-col gap-4">
           <Select label="Main income" value={form.incomeType}
                   onChange={(e) => setForm({ ...form, incomeType: e.target.value as IncomeType })}>
@@ -111,7 +143,7 @@ export function OnboardingPage() {
         </div>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 text-sm text-muted"><Moon className="h-4 w-4" /> Sleep window</div>
           <div className="grid grid-cols-2 gap-3">
@@ -130,7 +162,7 @@ export function OnboardingPage() {
       <div className="mt-6 flex justify-between gap-2">
         <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={step === 0}>Back</Button>
         {step < STEPS.length - 1 ? (
-          <Button onClick={() => setStep(step + 1)}>Continue</Button>
+          <Button onClick={() => setStep(step + 1)} disabled={step === 1 && areas.length === 0}>Continue</Button>
         ) : (
           <Button onClick={finish} loading={saving}>Finish</Button>
         )}

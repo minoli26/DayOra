@@ -7,7 +7,7 @@ import { GpaWidget } from './widgets/GpaWidget';
 const progressModule: FeatureModule = {
   id: 'progress',
   routes: [{ path: 'progress', element: <ProgressPage /> }],
-  nav: [{ to: '/progress', label: 'Progress & GPA', icon: LineChart, order: 240, section: 'study' }],
+  nav: [{ to: '/progress', label: 'Progress & GPA', description: 'Marks, grades and your GPA trend', icon: LineChart, order: 240, section: 'study' }],
   dashboardWidgets: [{ id: 'gpa', order: 60, component: GpaWidget }],
 };
 

@@ -6,7 +6,7 @@ import { ReportsPage } from './pages/ReportsPage';
 const reportsModule: FeatureModule = {
   id: 'reports',
   routes: [{ path: 'reports', element: <ReportsPage /> }],
-  nav: [{ to: '/reports', label: 'Reports', icon: BarChart3, order: 160, section: 'finance' }],
+  nav: [{ to: '/reports', label: 'Reports', description: 'Charts of income and spending', icon: BarChart3, order: 160, section: 'finance' }],
 };
 
 export default reportsModule;
