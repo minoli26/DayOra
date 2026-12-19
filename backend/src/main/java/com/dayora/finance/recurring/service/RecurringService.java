@@ -34,6 +34,8 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -272,6 +274,14 @@ public class RecurringService {
             sent++;
         }
         return sent;
+    }
+
+    /** Transactions created by paying a bill, so forecasts can tell fixed from everyday spending (E22-04). */
+    @Transactional(readOnly = true)
+    public Set<UUID> settledTransactionIds(UUID userId, LocalDate from, LocalDate to) {
+        // a bill can be paid before or after its due date
+        return bills.findByUserIdAndDueDateBetweenOrderByDueDateAsc(userId, from.minusDays(60), to.plusDays(60)).stream()
+                .map(BillInstance::getTransactionId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     // ---------- helpers ----------

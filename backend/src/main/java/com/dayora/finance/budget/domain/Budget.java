@@ -1,8 +1,10 @@
 package com.dayora.finance.budget.domain;
 
 import com.dayora.common.domain.UserOwnedEntity;
+import com.dayora.common.event.EntityChangePublisher;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
@@ -16,6 +18,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @Entity
+@EntityListeners(EntityChangePublisher.class)
 @Table(name = "budgets")
 public class Budget extends UserOwnedEntity {
 
