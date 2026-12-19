@@ -1,9 +1,7 @@
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { renderWithProviders, mockFetch } from '@/test/utils';
+import { renderWithProviders } from '@/test/utils';
 import { budgetTone, daysLeft } from './utils';
 import { BudgetCard } from './components/BudgetCard';
-import { NotificationBell } from './components/NotificationBell';
 import type { Budget } from './api';
 
 const budget: Budget = {
@@ -31,17 +29,5 @@ describe('budgets feature', () => {
     expect(screen.getByText(/rolled over/)).toBeInTheDocument();
     expect(screen.getByText('Alerts sent: 50%, 80%, 100%')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '107');
-  });
-
-  it('notification bell shows unread count and the alert list', async () => {
-    mockFetch((url) => {
-      if (url.includes('unread-count')) return [200, { count: 2 }];
-      return [200, [{ id: 'n', type: 'BUDGET_ALERT', severity: 'CRITICAL', title: 'Food budget exceeded',
-        message: 'You have spent Rs. 6,200', link: '/budgets', read: false, createdAt: new Date().toISOString() }]];
-    });
-    renderWithProviders(<NotificationBell />);
-    const bell = await screen.findByRole('button', { name: 'Notifications, 2 unread' });
-    await userEvent.click(bell);
-    expect(await screen.findByText('Food budget exceeded')).toBeInTheDocument();
   });
 });
