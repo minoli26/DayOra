@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import type { IncomeType, PaymentMethod, Transaction, TransactionRequest } from '@/features/transactions/api';
+import { announceExpense, type IncomeType, type PaymentMethod, type Transaction, type TransactionRequest } from '@/features/transactions/api';
 
 export type EntrySource = 'TEXT' | 'VOICE' | 'RECEIPT';
 export type EntryParser = 'RULES' | 'AI' | 'RECEIPT';
@@ -45,7 +45,7 @@ export const smartEntryApi = {
     return api<Suggestion>('/api/smart-entry/receipt', { method: 'POST', body: form });
   },
   confirm: (req: { text: string; source: EntrySource; predictedCategoryId: string | null; transaction: TransactionRequest }) =>
-    api<Transaction>('/api/smart-entry/confirm', { method: 'POST', body: req }),
+    api<Transaction>('/api/smart-entry/confirm', { method: 'POST', body: req }).then(announceExpense),
 };
 
 export const PARSER_LABEL: Record<EntryParser, string> = { RULES: 'Read by rules', AI: 'Read with AI', RECEIPT: 'Read from receipt' };

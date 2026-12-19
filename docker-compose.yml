@@ -81,6 +81,15 @@ services:
       # Optional: enables the AI fallback for smart expense entry (E08-02)
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DAYORA_AI_MODEL: ${DAYORA_AI_MODEL:-claude-opus-5-5}
+      # Optional: fixed Web Push keys (E19-05); generated and stored in the database when empty
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@dayora.local}
+      # Limits against abuse (E29-02)
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-600}
+      RATE_LIMIT_ANONYMOUS: ${RATE_LIMIT_ANONYMOUS:-120}
+      LOGIN_ATTEMPTS: ${LOGIN_ATTEMPTS:-5}
+      LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
     ports:
       - "${BACKEND_HOST_PORT:-8081}:8080"
 
@@ -88,6 +97,11 @@ services:
     build: ./frontend
     depends_on:
       - backend
+    environment:
+      # Files are uploaded to and shown from here; the Content-Security-Policy allows this address only (E29-01)
+      STORAGE_ORIGIN: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      # Load balancer in front of nginx whose X-Forwarded-For header may be believed
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-127.0.0.1}
     ports:
       - "${FRONTEND_HOST_PORT:-3000}:80"
 

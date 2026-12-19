@@ -12,8 +12,8 @@ import lombok.Setter;
 import java.time.Instant;
 
 /**
- * In-app notification (budget alerts, bill reminders). The full notification centre, push and email delivery
- * are built on top of this in Sprint 3 (E19).
+ * In-app notification shown in the notification centre (E19-02). Push, email and live delivery start from
+ * {@link NotificationCreatedEvent}.
  */
 @Getter
 @Setter
@@ -35,6 +35,13 @@ public class Notification extends UserOwnedEntity {
     private String message;
 
     private String link;
+
+    /** What the notification is about, e.g. REMINDER or ALARM (both can be snoozed from the notification). */
+    @Column(name = "source_type")
+    private String sourceType;
+
+    @Column(name = "source_id")
+    private java.util.UUID sourceId;
 
     @Column(name = "read_at")
     private Instant readAt;

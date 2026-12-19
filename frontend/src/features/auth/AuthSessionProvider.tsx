@@ -21,7 +21,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const wait = msUntilRefresh(expiresAt);
     if (wait === null) return;
-    const timer = window.setTimeout(() => void refreshSession(), wait);
+    const timer = window.setTimeout(() => void refreshSession().catch(() => undefined), wait);
     return () => window.clearTimeout(timer);
   }, [expiresAt]);
 

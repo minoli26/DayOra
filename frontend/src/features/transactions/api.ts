@@ -121,10 +121,19 @@ export interface PresignedUpload {
   expiresAt: string;
 }
 
+/** Fired on the window after an expense was saved, so other features can react, e.g. show the new daily limit. */
+export const EXPENSE_ADDED = 'dayora:expense-added';
+
+export function announceExpense(tx: Transaction): Transaction {
+  if (tx?.type === 'EXPENSE') window.dispatchEvent(new CustomEvent(EXPENSE_ADDED, { detail: tx }));
+  return tx;
+}
+
 export const txApi = {
   search: (filter: TransactionFilter, page = 0, size = 30) =>
     api<TransactionPage>('/api/transactions', { query: { ...filter, page, size } }),
-  create: (req: TransactionRequest) => api<Transaction>('/api/transactions', { method: 'POST', body: req }),
+  create: (req: TransactionRequest) =>
+    api<Transaction>('/api/transactions', { method: 'POST', body: req }).then(announceExpense),
   update: (id: string, req: TransactionRequest) => api<Transaction>(`/api/transactions/${id}`, { method: 'PUT', body: req }),
   remove: (id: string) => api<void>(`/api/transactions/${id}`, { method: 'DELETE' }),
   get: (id: string) => api<Transaction>(`/api/transactions/${id}`),
@@ -161,6 +170,6 @@ export const txApi = {
     api<Favourite>('/api/favourites', { method: 'POST', body: req }),
   favouriteFromTransaction: (transactionId: string) =>
     api<Favourite>(`/api/favourites/from-transaction/${transactionId}`, { method: 'POST' }),
-  useFavourite: (id: string) => api<Transaction>(`/api/favourites/${id}/use`, { method: 'POST' }),
+  useFavourite: (id: string) => api<Transaction>(`/api/favourites/${id}/use`, { method: 'POST' }).then(announceExpense),
   deleteFavourite: (id: string) => api<void>(`/api/favourites/${id}`, { method: 'DELETE' }),
 };

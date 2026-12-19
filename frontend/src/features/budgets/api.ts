@@ -37,17 +37,6 @@ export interface BudgetSuggestion {
   explanation: string;
 }
 
-export interface AppNotification {
-  id: string;
-  type: string;
-  severity: 'INFO' | 'WARNING' | 'CRITICAL';
-  title: string;
-  message: string;
-  link: string | null;
-  read: boolean;
-  createdAt: string;
-}
-
 export interface BudgetRequest {
   categoryId: string | null;
   period: Period;
@@ -62,9 +51,4 @@ export const budgetApi = {
     api<Budget>(`/api/budgets/${id}`, { method: 'PATCH', body: req }),
   remove: (id: string) => api<void>(`/api/budgets/${id}`, { method: 'DELETE' }),
   suggestions: () => api<BudgetSuggestion[]>('/api/budgets/suggestions'),
-
-  notifications: (unreadOnly = false) => api<AppNotification[]>('/api/notifications', { query: { unreadOnly, limit: 20 } }),
-  unreadCount: () => api<{ count: number }>('/api/notifications/unread-count'),
-  markRead: (id: string) => api<void>(`/api/notifications/${id}/read`, { method: 'POST' }),
-  markAllRead: () => api<void>('/api/notifications/read-all', { method: 'POST' }),
 };
