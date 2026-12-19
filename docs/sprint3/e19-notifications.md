@@ -37,5 +37,5 @@ on first use and stores it in the database. Set them in production.
 **Tests:** `WebPushCryptoTest` (RFC 8291 example), `ReminderPlannerTest`, `AlarmMathTest`, `QuietHoursTest`,
 `NotificationDeliveryTest`, `NotificationIT`, `LiveUpdatesIT` (real WebSocket), `notifications.test.tsx`.
 
-**Try push locally:** open http://localhost:3000, go to Notifications > Settings, turn push on and choose "Send a
+**Try push locally:** open `http://localhost:3000`, go to Notifications > Settings, turn push on and choose "Send a
 test". Browsers allow push on `localhost` without HTTPS.
