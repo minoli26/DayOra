@@ -13,7 +13,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static com.dayora.support.TestUsers.json;
@@ -91,9 +93,16 @@ class RecurringIT extends AbstractIntegrationTest {
         recurringService.sendDueReminders();
 
         JsonNode notifications = call(get("/api/notifications"), null, 200);
-        assertThat(notifications).hasSize(1);
-        assertThat(notifications.get(0).get("title").asText()).isEqualTo("Boarding fee due in 3 days");
-        assertThat(notifications.get(0).get("link").asText()).startsWith("/bills?bill=");
+        // the insight engine (E21) may add its own advice to keep the money ready, at any moment
+        List<JsonNode> reminders = new ArrayList<>();
+        notifications.forEach(n -> {
+            if (n.get("type").asText().equals("BILL_REMINDER")) {
+                reminders.add(n);
+            }
+        });
+        assertThat(reminders).hasSize(1);
+        assertThat(reminders.get(0).get("title").asText()).isEqualTo("Boarding fee due in 3 days");
+        assertThat(reminders.get(0).get("link").asText()).startsWith("/bills?bill=");
     }
 
     @Test

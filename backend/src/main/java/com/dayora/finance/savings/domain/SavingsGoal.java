@@ -1,8 +1,10 @@
 package com.dayora.finance.savings.domain;
 
 import com.dayora.common.domain.UserOwnedEntity;
+import com.dayora.common.event.EntityChangePublisher;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,6 +17,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
+@EntityListeners(EntityChangePublisher.class)
 @Table(name = "savings_goals")
 public class SavingsGoal extends UserOwnedEntity {
 
