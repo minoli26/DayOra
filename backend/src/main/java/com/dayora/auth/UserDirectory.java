@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -50,6 +51,11 @@ public class UserDirectory {
 
     public Optional<UserProfile> profile(UUID userId) {
         return profiles.findByUserId(userId);
+    }
+
+    /** Every user id, for nightly per-user jobs (calendar conflict scan, insights, summaries). */
+    public List<UUID> allUserIds() {
+        return users.findAllIds();
     }
 
     private static UserSummary summary(User u) {

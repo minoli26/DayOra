@@ -1,9 +1,11 @@
 package com.dayora.auth.domain;
 
 import com.dayora.common.domain.UserOwnedEntity;
+import com.dayora.common.event.EntityChangePublisher;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
@@ -18,6 +20,7 @@ import java.util.Set;
 @Getter
 @Setter
 @Entity
+@EntityListeners(EntityChangePublisher.class)
 @Table(name = "user_profiles")
 public class UserProfile extends UserOwnedEntity {
 

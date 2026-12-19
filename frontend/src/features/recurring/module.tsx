@@ -8,7 +8,7 @@ const recurringModule: FeatureModule = {
   id: 'recurring',
   routes: [{ path: 'bills', element: <BillsPage /> }],
   nav: [{ to: '/bills', label: 'Bills', description: 'Recurring payments and reminders', icon: CalendarClock, order: 130, mobile: true, section: 'finance' }],
-  dashboardWidgets: [{ id: 'upcoming-bills', order: 30, component: UpcomingBillsWidget }],
+  dashboardWidgets: [{ id: 'upcoming-bills', order: 30, areaOnly: true, component: UpcomingBillsWidget }],
 };
 
 export default recurringModule;
