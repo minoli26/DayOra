@@ -2,10 +2,13 @@ package com.dayora.common.security;
 
 import com.dayora.common.api.ApiError;
 import com.dayora.common.config.DayoraProperties;
+import com.dayora.common.security.limit.ApiRateLimitFilter;
+import com.dayora.common.security.limit.RateLimiter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -44,7 +47,10 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectProvider<TokenAuthenticator> authenticatorBeans,
-                                            ObjectMapper objectMapper) throws Exception {
+                                            ObjectMapper objectMapper, RateLimiter limiter,
+                                            @Value("${dayora.rate-limit.requests-per-minute:600}") int perUser,
+                                            @Value("${dayora.rate-limit.anonymous-per-minute:120}") int perAddress)
+            throws Exception {
         List<TokenAuthenticator> authenticators = authenticatorBeans.orderedStream().toList();
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> { })
@@ -55,6 +61,9 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
                                         + "frame-ancestors 'none'; object-src 'none'"))
+                        .permissionsPolicyHeader(p -> p.policy(
+                                "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()"))
+                        .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000))
                         .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -66,7 +75,9 @@ public class SecurityConfig {
                                 HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Please log in"))
                         .accessDeniedHandler((req, res, ex) -> writeError(objectMapper, req, res,
                                 HttpStatus.FORBIDDEN, "FORBIDDEN", "You do not have access to this resource")))
-                .addFilterBefore(new BearerTokenFilter(authenticators), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new BearerTokenFilter(authenticators), UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new ApiRateLimitFilter(limiter, objectMapper, perUser, perAddress),
+                        BearerTokenFilter.class);
         return http.build();
     }
 
@@ -76,7 +87,7 @@ public class SecurityConfig {
         config.setAllowedOrigins(props.corsAllowedOrigins());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-        config.setExposedHeaders(List.of("Content-Disposition"));
+        config.setExposedHeaders(List.of("Content-Disposition", "Retry-After"));
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);

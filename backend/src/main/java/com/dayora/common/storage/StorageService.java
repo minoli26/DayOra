@@ -96,6 +96,18 @@ public class StorageService {
         }
     }
 
+    /** Deletes every file of a user (E29-03). Throws when storage can't be reached, so the caller can try again. */
+    public int deleteAll(UUID userId) {
+        int count = 0;
+        for (var page : s3.listObjectsV2Paginator(r -> r.bucket(props.bucket()).prefix(userPrefix(userId)))) {
+            for (var object : page.contents()) {
+                s3.deleteObject(DeleteObjectRequest.builder().bucket(props.bucket()).key(object.key()).build());
+                count++;
+            }
+        }
+        return count;
+    }
+
     public boolean ownsKey(UUID userId, String key) {
         return key != null && key.startsWith(userPrefix(userId)) && !key.contains("..");
     }

@@ -7,7 +7,9 @@ import com.dayora.auth.dto.AuthDtos.RegisterRequest;
 import com.dayora.auth.dto.AuthDtos.ResetPasswordRequest;
 import com.dayora.auth.dto.AuthDtos.TokenResponse;
 import com.dayora.auth.service.AuthService;
+import com.dayora.common.security.limit.LoginGuard;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService auth;
+    private final LoginGuard guard;
 
-    public AuthController(AuthService auth) {
+    public AuthController(AuthService auth, LoginGuard guard) {
         this.auth = auth;
+        this.guard = guard;
     }
 
     @PostMapping("/register")
@@ -35,8 +39,11 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public TokenResponse login(@Valid @RequestBody LoginRequest req) {
-        return auth.login(req);
+    public TokenResponse login(@Valid @RequestBody LoginRequest req, HttpServletRequest http) {
+        guard.attempt(req.email(), http.getRemoteAddr());
+        TokenResponse res = auth.login(req);
+        guard.succeeded(req.email(), http.getRemoteAddr());
+        return res;
     }
 
     @PostMapping("/refresh")
