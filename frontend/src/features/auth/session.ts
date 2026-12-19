@@ -1,8 +1,12 @@
 import { authApi } from './api';
 import { useAuthStore } from '@/stores/authStore';
+import { ApiError } from '@/lib/api';
 import { queryClient } from '@/lib/queryClient';
 
-/** Refresh the access token with the stored refresh token (rotation). Returns false when the session is over. */
+/**
+ * Refresh the access token with the stored refresh token (rotation). Returns false when the session is over. Without
+ * an answer from the server the session may still be valid: the user stays logged in and the error is passed on.
+ */
 export async function refreshSession(): Promise<boolean> {
   const refreshToken = useAuthStore.getState().refreshToken;
   if (!refreshToken) return false;
@@ -10,7 +14,8 @@ export async function refreshSession(): Promise<boolean> {
     const res = await authApi.refresh(refreshToken);
     useAuthStore.getState().setSession(res);
     return true;
-  } catch {
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status >= 400 && err.status < 500)) throw err;
     useAuthStore.getState().clear();
     return false;
   }

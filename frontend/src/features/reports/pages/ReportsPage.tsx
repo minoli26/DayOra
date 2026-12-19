@@ -129,7 +129,7 @@ function MonthComparisonCard() {
                     </Badge>
                   )} />
       {data.categories.length === 0 ? <p className="text-sm text-muted">No spending in these months yet.</p> : (
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-muted">
               <th className="pb-2 font-medium">Category</th>
@@ -151,7 +151,7 @@ function MonthComparisonCard() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </Card>
   );

@@ -12,6 +12,7 @@ import com.dayora.finance.transaction.dto.TransactionDtos.TransactionRequest;
 import com.dayora.common.time.AppClock;
 import com.dayora.finance.transaction.service.TransactionQueries;
 import com.dayora.finance.transaction.service.TransactionService;
+import com.dayora.sync.SyncService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -38,11 +39,14 @@ public class TransactionController {
 
     private final TransactionService service;
     private final TransactionQueries queries;
+    private final SyncService sync;
     private final AppClock clock;
 
-    public TransactionController(TransactionService service, TransactionQueries queries, AppClock clock) {
+    public TransactionController(TransactionService service, TransactionQueries queries, SyncService sync,
+                                 AppClock clock) {
         this.service = service;
         this.queries = queries;
+        this.sync = sync;
         this.clock = clock;
     }
 
@@ -75,10 +79,13 @@ public class TransactionController {
         return service.find(CurrentUser.id(), id);
     }
 
+    /** With a {@code clientId} made on the device, sending the same expense twice saves it once (E28-04). */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TransactionDto create(@Valid @RequestBody TransactionRequest req) {
-        return service.create(CurrentUser.id(), req);
+    public TransactionDto create(@Valid @RequestBody TransactionRequest req,
+                                 @RequestParam(required = false) UUID clientId) {
+        return clientId == null ? service.create(CurrentUser.id(), req)
+                : sync.createOnce(CurrentUser.id(), clientId, req);
     }
 
     @PutMapping("/{id}")

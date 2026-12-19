@@ -172,3 +172,10 @@ Thumbs.db
 
 # ---- DayOra: local runtime data ----
 docker-data/
+
+# ---- DayOra: browser tests ----
+playwright-report/
+test-results/
+
+# ---- DayOra: database backups (personal data) ----
+backups/
