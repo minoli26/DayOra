@@ -16,6 +16,11 @@ springdoc:
     enabled: true
 
 dayora:
+  rate-limit:
+    # every test comes from the same address
+    requests-per-minute: 100000
+    anonymous-per-minute: 100000
+    login-attempts-per-address: 100000
   storage:
     create-bucket: false
   jwt:

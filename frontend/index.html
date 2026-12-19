@@ -3,23 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="DayOra" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0d9488" />
     <meta name="description" content="DayOra - manage your money, organise your time, balance your life." />
     <title>DayOra</title>
-    <script>
-      // Apply the saved theme before first paint to avoid a flash of the wrong theme.
-      (function () {
-        try {
-          var saved = JSON.parse(localStorage.getItem('dayora-theme') || '{}');
-          var t = (saved.state && saved.state.theme) || 'light';
-          // Older saved copies (before version 1) only meant "follow the device": start those in light mode.
-          if (saved.version !== 1 && t === 'system') t = 'light';
-          var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (dark) document.documentElement.classList.add('dark');
-        } catch (e) {}
-      })();
-    </script>
+    <!-- A file instead of an inline script, so the Content-Security-Policy can forbid inline scripts -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

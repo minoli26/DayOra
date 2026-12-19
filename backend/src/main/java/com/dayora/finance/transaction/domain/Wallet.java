@@ -1,8 +1,10 @@
 package com.dayora.finance.transaction.domain;
 
 import com.dayora.common.domain.UserOwnedEntity;
+import com.dayora.common.event.EntityChangePublisher;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
@@ -15,6 +17,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @Entity
+@EntityListeners(EntityChangePublisher.class)
 @Table(name = "wallets")
 public class Wallet extends UserOwnedEntity {
 

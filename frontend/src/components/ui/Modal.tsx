@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -14,15 +14,38 @@ export interface ModalProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-/** Accessible dialog: Escape closes, focus moves inside, bottom sheet on mobile. */
-export function Modal({ open, onClose, title, description, children, footer, size = 'md' }: ModalProps) {
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Accessible dialog: Escape closes, focus moves inside and stays there until it closes, bottom sheet on mobile. */
+export function Modal(props: ModalProps) {
+  return props.open ? <Dialog {...props} /> : null;
+}
+
+function Dialog({ onClose, title, description, children, footer, size = 'md' }: ModalProps) {
+  // read before a field with autoFocus takes the focus, so it can go back to the button that opened the dialog
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
 
+  // a new onClose function on each render must not move the focus back to the first field
+  const close = useRef(onClose);
   useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    close.current = onClose;
+  });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close.current();
+      if (e.key !== 'Tab' || !panel.current) return;
+      // a dialog opened from this one handles its own keys
+      const dialogs = document.querySelectorAll('[role=dialog][aria-modal=true]');
+      if (dialogs[dialogs.length - 1] !== panel.current) return;
+      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const edge = e.shiftKey ? items[0] : items[items.length - 1];
+      if (document.activeElement !== edge && panel.current.contains(document.activeElement)) return;
+      e.preventDefault();
+      (e.shiftKey ? items[items.length - 1] : items[0])?.focus();
+    };
     document.addEventListener('keydown', onKey);
     const first = panel.current?.querySelector<HTMLElement>('input, select, textarea, button:not([data-close])');
     first?.focus();
@@ -30,11 +53,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
-      previous?.focus?.();
+      opener?.focus?.();
     };
-  }, [open, onClose]);
+  }, [opener]);
 
-  if (!open) return null;
   const widths = { sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl' };
 
   return createPortal(

@@ -2,14 +2,21 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Wallet } from 'lucide-react';
-import { Button, Card, CardHeader } from '@/components/ui';
-import { formatLKR, isoDate, startOfMonth } from '@/lib/format';
+import { Button, Card, CardHeader, ProgressBar } from '@/components/ui';
+import { formatLKR, formatPercent, isoDate, startOfMonth } from '@/lib/format';
+import { budgetApi, type Budget } from '@/features/budgets/api';
 import { txApi } from '../api';
 import { useWallets } from '../hooks';
 import { QuickAdd } from '../components/QuickAdd';
 import { TransactionForm } from '../components/TransactionForm';
 
-/** Today dashboard: balance, spent today / this month and one-tap quick add (feeds E20-02 later). */
+/** The overall budget when there is one, otherwise the budget closest to its limit. */
+function mainBudget(budgets: Budget[]): Budget | undefined {
+  const active = budgets.filter((b) => b.active);
+  return active.find((b) => b.categoryId === null) ?? [...active].sort((a, b) => b.percentUsed - a.percentUsed)[0];
+}
+
+/** Today dashboard: balance, spent today / this month, budget status and one-tap quick add (E20-02). */
 export function MoneyWidget() {
   const today = isoDate();
   const { data: wallets } = useWallets();
@@ -21,6 +28,8 @@ export function MoneyWidget() {
     queryKey: ['transactions', 'summary', startOfMonth(), today],
     queryFn: () => txApi.summary(startOfMonth(), today),
   });
+  const { data: budgets } = useQuery({ queryKey: ['budgets'], queryFn: budgetApi.list });
+  const budget = mainBudget(budgets ?? []);
   const [adding, setAdding] = useState(false);
 
   return (
@@ -41,6 +50,17 @@ export function MoneyWidget() {
           <p className="text-lg font-semibold">{formatLKR(monthTotals?.expense ?? 0, { whole: true })}</p>
         </div>
       </div>
+      {budget && (
+        <div className="mt-4">
+          <div className="mb-1 flex justify-between gap-2 text-sm">
+            <span className="truncate font-medium">{budget.categoryId ? `${budget.categoryName} budget` : `${budget.period === 'WEEKLY' ? 'Weekly' : 'Monthly'} budget`}</span>
+            <span className={budget.status === 'OVER' ? 'text-danger' : 'text-muted'}>
+              {budget.remaining >= 0 ? `${formatLKR(budget.remaining, { whole: true })} left` : `${formatLKR(-budget.remaining, { whole: true })} over`} ({formatPercent(budget.percentUsed)})
+            </span>
+          </div>
+          <ProgressBar value={budget.percentUsed} label="Budget used" />
+        </div>
+      )}
       <div className="mt-4"><QuickAdd /></div>
       <Link to="/transactions" className="mt-3 inline-block text-sm text-brand">View all transactions</Link>
       <TransactionForm open={adding} onClose={() => setAdding(false)} />

@@ -114,7 +114,7 @@ export function AppLayout() {
     <nav className="flex flex-col gap-1.5" aria-label="Main">
       <SideLink item={home} onClick={onClick} />
       {common.map((i) => <SideLink key={i.to} item={i} onClick={onClick} />)}
-      <p className="mb-1 mt-4 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted/80">Areas</p>
+      <p className="mb-1 mt-4 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Areas</p>
       {shown.map((a) => (
         <AreaGroup key={a.code} area={a} pages={pagesOf(a)} open={a === currentArea} onClick={onClick} />
       ))}

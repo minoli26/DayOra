@@ -1,0 +1,77 @@
+name: E29 Security and Quality
+
+on:
+  push:
+    branches: [feature/E29-security-quality]
+  pull_request:
+    paths:
+      - backend/src/main/java/com/dayora/account/**
+      - backend/src/main/java/com/dayora/common/security/**
+      - backend/src/test/java/com/dayora/account/**
+      - backend/src/test/java/com/dayora/common/security/**
+      - backend/src/main/resources/db/migration/V28__*
+      - frontend/src/features/account/**
+      - frontend/src/index.css
+      - frontend/src/components/ui/**
+      - frontend/nginx.conf
+      - frontend/Dockerfile
+      - frontend/e2e/**
+      - scripts/**
+      - docker-compose.yml
+  workflow_dispatch:
+
+jobs:
+  account:
+    uses: ./.github/workflows/epic-tests.yml
+    with:
+      epic: E29 account data
+      backend-package: com/dayora/account
+      frontend-path: src/features/account src/components/ui
+
+  security:
+    uses: ./.github/workflows/epic-tests.yml
+    with:
+      epic: E29 security
+      backend-package: com/dayora/common/security
+
+  browsers:
+    name: E29 ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      # every test uses the one demo account
+      RATE_LIMIT_REQUESTS: 100000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Start the stack with demo data
+        run: |
+          docker compose up -d --build
+          timeout 180 sh -c 'until curl -sf http://localhost:3000/api/health; do sleep 3; done'
+          docker compose run --rm backend --demo-seed
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+        working-directory: frontend
+      - run: npx playwright test -c e2e/browsers.config.ts --project=${{ matrix.browser }}
+        working-directory: frontend
+      - name: Backup and test restore
+        if: matrix.browser == 'chromium'
+        run: scripts/restore.sh "$(scripts/backup.sh)" --check
+      - name: Load test
+        if: matrix.browser == 'chromium'
+        run: node scripts/load-test.mjs 10 30
+      - if: failure()
+        run: docker compose logs backend --tail 200
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: frontend/playwright-report

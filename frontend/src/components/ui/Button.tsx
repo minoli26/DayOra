@@ -16,7 +16,7 @@ const variants: Record<Variant, string> = {
   primary: 'gradient-brand text-brand-fg shadow-glow hover:brightness-110 hover:shadow-lg',
   secondary: 'border border-border bg-surface text-fg shadow-sm hover:border-brand/40 hover:bg-surface-2',
   ghost: 'text-fg hover:bg-surface-2',
-  danger: 'bg-danger text-white shadow-sm shadow-danger/30 hover:brightness-110',
+  danger: 'bg-danger text-white dark:text-slate-950 shadow-sm shadow-danger/30 hover:brightness-110',
 };
 
 const sizes: Record<Size, string> = {

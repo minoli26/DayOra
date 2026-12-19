@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: DayOra production database - PostgreSQL on RDS with automated backups (E29-04)
+
+Parameters:
+  VpcId: { Type: "AWS::EC2::VPC::Id" }
+  SubnetIds: { Type: "List<AWS::EC2::Subnet::Id>", Description: Private subnets in two availability zones }
+  BackendSecurityGroupId: { Type: "AWS::EC2::SecurityGroup::Id", Description: Only this group can connect }
+  BackupRetentionDays: { Type: Number, Default: 14, MinValue: 7, MaxValue: 35 }
+
+Resources:
+  SubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: DayOra database
+      SubnetIds: !Ref SubnetIds
+
+  DatabaseAccess:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL from the DayOra backend
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref BackendSecurityGroupId }
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    # deleting the stack leaves a last snapshot
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: "16"
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      DBName: dayora
+      MasterUsername: dayora
+      ManageMasterUserPassword: true   # generated and kept in Secrets Manager
+      DBSubnetGroupName: !Ref SubnetGroup
+      VPCSecurityGroups: [!Ref DatabaseAccess]
+      PubliclyAccessible: false
+      # Automated backups: a daily snapshot plus the transaction log, so any second of the last days can be restored
+      BackupRetentionPeriod: !Ref BackupRetentionDays
+      PreferredBackupWindow: "20:30-21:00"                  # 02:00 in Colombo
+      PreferredMaintenanceWindow: "sat:21:30-sat:22:00"
+      CopyTagsToSnapshot: true
+      DeleteAutomatedBackups: false
+      DeletionProtection: true
+      AutoMinorVersionUpgrade: true
+
+Outputs:
+  Endpoint: { Value: !GetAtt Database.Endpoint.Address }
+  PasswordSecret: { Value: !GetAtt Database.MasterUserSecret.SecretArn }

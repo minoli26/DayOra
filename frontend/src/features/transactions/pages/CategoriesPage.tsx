@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CATEGORY_ICONS, CategoryIcon, ErrorBanner, Input, Modal, PageHeader, Select, Spinner, Toggle } from '@/components/ui';
+import { cn } from '@/lib/cn';
 import { txApi, type Category } from '../api';
 import { useCategories } from '../hooks';
 
@@ -67,7 +68,7 @@ function CategoryRow({ c, small, onEdit, onToggle, onDelete }: {
   return (
     <div className="flex items-center gap-2">
       <CategoryIcon name={c.icon} color={c.color} size={small ? 'sm' : 'md'} />
-      <span className={small ? 'flex-1 text-sm' : 'flex-1 font-medium'}>{c.name}</span>
+      <span className={cn('min-w-0 flex-1 break-words', small ? 'text-sm' : 'font-medium')}>{c.name}</span>
       {c.hidden && <Badge>Hidden</Badge>}
       <Button variant="ghost" size="icon" aria-label={`Edit ${c.name}`} onClick={onEdit}><Pencil className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" aria-label={c.hidden ? `Show ${c.name}` : `Hide ${c.name}`} onClick={onToggle}>
