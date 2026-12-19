@@ -34,12 +34,14 @@ export interface DashboardWidget {
   span?: 1 | 2 | 3;
   /** Area the widget belongs to; defaults to the area of its module's pages. */
   section?: NavItem['section'];
+  /** Only on the area's own page: the Today page already shows the same data in a combined widget (E20). */
+  areaOnly?: boolean;
   component: ComponentType;
 }
 
 export type ResolvedWidget = DashboardWidget & { section: NonNullable<NavItem['section']> };
 
-/** Props passed to slot components. */
+/** Props passed to slot components. `moduleId` is the id of the thing shown: a study module or a calendar item. */
 export interface SlotProps {
   moduleId: string;
 }

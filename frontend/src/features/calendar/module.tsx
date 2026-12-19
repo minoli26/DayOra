@@ -1,0 +1,12 @@
+import { CalendarDays } from 'lucide-react';
+import type { FeatureModule } from '@/app/registry';
+import { CalendarPage } from './pages/CalendarPage';
+
+/** E18 Unified calendar. */
+const calendarModule: FeatureModule = {
+  id: 'calendar',
+  routes: [{ path: 'calendar', element: <CalendarPage /> }],
+  nav: [{ to: '/calendar', label: 'Calendar', description: 'Everything on one timeline', icon: CalendarDays, order: 5, section: 'main' }],
+};
+
+export default calendarModule;
