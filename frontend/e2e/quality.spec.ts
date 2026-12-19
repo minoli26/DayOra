@@ -8,7 +8,7 @@ function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
-    if (m.type() === 'error' && /content security policy|refused to/i.test(m.text())) errors.push(m.text());
+    if (m.type() === 'error' && /content.security.policy|refused to/i.test(m.text())) errors.push(m.text());
   });
   return errors;
 }
