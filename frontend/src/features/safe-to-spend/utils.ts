@@ -1,4 +1,4 @@
-import { formatDate } from '@/lib/format';
+import { formatDate, formatLKR } from '@/lib/format';
 import type { CashFlow, SafeToSpend } from './api';
 
 export interface ChartPoint {
@@ -26,6 +26,14 @@ export function chartPoints({ actual, projected, bills }: Pick<CashFlow, 'actual
 }
 
 export const shortDate = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short' });
+
+/** What to do about a shortage; blames the bills only when there are bills. */
+export function shortageAdvice({ shortage, safeToSpend: s }: Pick<CashFlow, 'shortage' | 'safeToSpend'>): string {
+  if (shortage && Number(shortage.dailyLimit) > 0) return `Spend at most ${formatLKR(shortage.dailyLimit, { whole: true })} a day to avoid it.`;
+  if (Number(s.balance) < 0) return 'Your wallets are already below zero. Add your income or correct a wallet balance to fix this.';
+  if (Number(s.fixedPayments) > 0) return 'Your bills alone cost more than you have. Move a bill or add money before that day.';
+  return 'Your usual spending is more than you have left. Spend only on what you need, or add money before that day.';
+}
 
 /** "12 days until Salary on 1 Jan" */
 export function untilIncome(s: SafeToSpend): string {

@@ -1,11 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlarmClock, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { AlarmClock, BellRing, Pencil, Play, Plus, Repeat, Trash2, Volume2 } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, ErrorBanner, Input, Modal, PageHeader, Select, Spinner, Toggle } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { formatTime } from '@/lib/format';
 import { notificationApi, type Alarm, type AlarmRequest, type AlarmSound } from '../api';
 import { playSound, SOUND_LABELS } from '../alarmSound';
 import { DAY_LABELS, repeatLabel, untilLabel } from '../utils';
+
+const GUIDE = [
+  { icon: AlarmClock, title: 'Alarms for anything', text: 'Wake up, leave for class or take a break. Once, or on the days you choose.' },
+  { icon: Volume2, title: 'Where it rings', text: 'In an open DayOra tab. Turn on push notifications to get it when DayOra is closed.' },
+  { icon: Repeat, title: 'Switch, do not delete', text: 'Turn an alarm off when you do not need it and on again later.' },
+];
 
 const toRequest = ({ label, time, days, sound, urgent, enabled }: Alarm): AlarmRequest =>
   ({ label, time: time.slice(0, 5), days, sound, urgent, enabled });
@@ -26,37 +33,56 @@ export function ClockPage() {
   }, []);
 
   const date = new Date(now);
+  const next = alarms.flatMap((a) => [a.snoozedUntil, a.enabled ? a.nextAt : null].filter((at): at is string => !!at).map((at) => ({ alarm: a, at })))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).find((x) => Date.parse(x.at) > now);
   const failure = error ?? update.error ?? remove.error;
   return (
     <div className="space-y-6">
-      <PageHeader title="Clock" description="Alarms ring in an open DayOra tab. Turn on push notifications to get them when it is closed."
+      <PageHeader title="Clock" description="The time now and your alarms." guide={GUIDE}
         actions={<Button icon={<Plus className="h-4 w-4" />} onClick={() => setEditing('new')}>New alarm</Button>} />
-      <Card className="text-center">
-        <p className="text-5xl font-semibold tabular-nums sm:text-7xl" role="timer" aria-label="Current time">
-          {date.toLocaleTimeString('en-GB')}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 to-indigo-700 p-6 text-center text-white shadow-glow sm:p-10">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" aria-hidden />
+        <p className="relative text-6xl font-extrabold tabular-nums tracking-tight sm:text-8xl" role="timer" aria-label="Current time">
+          {formatTime(date)}<span className="ml-2 align-baseline text-2xl font-semibold text-white/80 sm:text-4xl">{String(date.getSeconds()).padStart(2, '0')}</span>
         </p>
-        <p className="mt-2 text-muted">{date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      </Card>
+        <p className="relative mt-2 text-white/90">{date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        {next && (
+          <p className="relative mt-5 inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-black/20 px-4 py-2 text-sm font-medium">
+            <BellRing className="h-4 w-4" aria-hidden />Next alarm: {next.alarm.label} {untilLabel(next.at, now)}
+          </p>
+        )}
+      </section>
       {failure && <ErrorBanner error={failure} />}
       {isLoading ? <Spinner /> : alarms.length === 0 && !error ? (
         <EmptyState icon={<AlarmClock className="h-6 w-6" />} title="No alarms yet" description="Add one to wake up or start an activity on time." />
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {alarms.map((a) => (
             <li key={a.id}>
-              <Card className={cn('flex items-center gap-3', !a.enabled && 'opacity-60')}>
-                <div className="min-w-0 flex-1">
-                  <p className="text-3xl font-semibold tabular-nums">{a.time.slice(0, 5)}</p>
-                  <p className="truncate text-sm font-medium">{a.label}</p>
-                  <p className="text-xs text-muted">
-                    {repeatLabel(a.days)}{a.enabled && a.nextAt && ` - rings ${untilLabel(a.nextAt, now)}`}
-                  </p>
-                  {a.snoozedUntil && <Badge tone="brand">Snoozed, rings {untilLabel(a.snoozedUntil, now)}</Badge>}
+              <Card className={cn('flex h-full flex-col gap-3', !a.enabled && 'bg-surface-2')}>
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className={cn('text-4xl font-extrabold tabular-nums tracking-tight', !a.enabled && 'text-muted')}>{a.time.slice(0, 5)}</p>
+                    <p className="break-words font-semibold">{a.label}</p>
+                  </div>
+                  <Toggle label={<span className="sr-only">{a.label} on</span>} checked={a.enabled}
+                    onChange={(enabled) => update.mutate({ ...a, enabled })} />
                 </div>
-                <Toggle label={<span className="sr-only">{a.label} on</span>} checked={a.enabled}
-                  onChange={(enabled) => update.mutate({ ...a, enabled })} />
-                <Button variant="ghost" size="icon" aria-label={`Edit ${a.label}`} onClick={() => setEditing(a)}><Pencil className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" aria-label={`Delete ${a.label}`} onClick={() => remove.mutate(a.id)}><Trash2 className="h-4 w-4" /></Button>
+                {a.days.length > 0 && (
+                  <div className="flex gap-1" role="img" aria-label={`Repeats: ${repeatLabel(a.days)}`}>
+                    {DAY_LABELS.map((d, i) => (
+                      <span key={d} className={cn('flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold', a.days.includes(i + 1) ? 'bg-brand/15 text-brand' : 'text-muted')}>{d[0]}</span>
+                    ))}
+                  </div>
+                )}
+                {a.snoozedUntil && <div><Badge tone="brand">Snoozed, rings {untilLabel(a.snoozedUntil, now)}</Badge></div>}
+                <div className="mt-auto flex items-center gap-1 border-t border-border/70 pt-2">
+                  <p className="flex-1 text-xs text-muted">
+                    {repeatLabel(a.days)}{a.enabled ? a.nextAt && `, rings ${untilLabel(a.nextAt, now)}` : ', switched off'}
+                  </p>
+                  <Button variant="ghost" size="icon" aria-label={`Edit ${a.label}`} onClick={() => setEditing(a)}><Pencil className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" aria-label={`Delete ${a.label}`} onClick={() => remove.mutate(a.id)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
               </Card>
             </li>
           ))}

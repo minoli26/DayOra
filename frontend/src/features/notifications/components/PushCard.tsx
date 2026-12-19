@@ -29,7 +29,7 @@ export function PushCard() {
 
   return (
     <Card>
-      <CardHeader title="Push notifications on this device" subtitle="Reminders and alarms reach you even when DayOra is closed." />
+      <CardHeader icon={<BellRing className="h-5 w-5" />} title="Push notifications on this device" subtitle="Reminders and alarms reach you even when DayOra is closed." />
       <div className="space-y-3 text-sm">
         {Boolean(error) && <ErrorBanner error={error} />}
         {state === 'unsupported' && <p className="text-muted">This browser does not support push notifications. On an iPhone, add DayOra to the Home Screen first.</p>}

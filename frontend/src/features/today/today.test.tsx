@@ -102,10 +102,13 @@ describe('priorities and upcoming', () => {
 });
 
 describe('smart cards', () => {
-  it('explain themselves and stay away without a smart feature', async () => {
-    mockFetch(() => [200, today({ smart: [{ id: 's', title: 'Safe to spend', value: 'Rs. 850', reason: '12 days until payday', tone: 'GOOD', link: '/safe-to-spend' }] })]);
+  it('show only the headline and open the page or the insight behind it', async () => {
+    mockFetch(() => [200, today({ smart: [{ id: 's', title: 'Safe to spend', value: 'Rs. 850', reason: '12 days until payday', tone: 'GOOD', link: '/safe-to-spend' },
+      { id: 'insight-i1', title: '6 deadlines', value: null, reason: 'Start early. Why: Due soon', tone: 'DANGER', link: '/insights' }] })]);
     renderWithProviders(<SmartWidget />);
-    expect(await screen.findByRole('link', { name: /Safe to spend.*Rs\. 850.*12 days until payday/ })).toHaveAttribute('href', '/safe-to-spend');
+    expect(await screen.findByRole('link', { name: /Safe to spend.*Rs\. 850/ })).toHaveAttribute('href', '/safe-to-spend');
+    expect(screen.getByRole('link', { name: /6 deadlines/ })).toHaveAttribute('href', '/insights?open=i1');
+    expect(screen.queryByText(/12 days until payday/)).not.toBeInTheDocument();
   });
 
   it('the Today page shows the combined widgets instead of the per-area ones', async () => {

@@ -1,5 +1,5 @@
 import type { EventInput } from '@fullcalendar/core';
-import type { CalendarCategory, CalendarItem, SourceType } from './api';
+import type { CalendarCategory, CalendarItem, Clash, SourceType } from './api';
 
 export const CATEGORY_COLORS: Record<CalendarCategory, string> = {
   STUDY: '#6366f1',
@@ -51,13 +51,53 @@ export function occurrenceOf(id: string): string | undefined {
   return at < 0 ? undefined : id.slice(at + 1);
 }
 
-/** Maps a calendar item to a FullCalendar event: category colour, dashed border for deadlines, lock for fixed. */
+export const itemColor = (item: Pick<CalendarItem, 'color' | 'category'>) => item.color ?? CATEGORY_COLORS[item.category];
+
+/** "SE2020 Architecture (LECTURE)" as title and kind, so the important part is read first. */
+export function splitTitle(title: string): { title: string; kind?: string } {
+  const m = /^(.+?) \(([A-Z]+)\)$/.exec(title);
+  return m ? { title: m[1], kind: m[2][0] + m[2].slice(1).toLowerCase() } : { title };
+}
+
+export interface ClashGroup extends Clash {
+  times: number;
+}
+
+/** The same two things often overlap on several days: they are one problem, shown once. */
+export function groupClashes(clashes: Clash[]): ClashGroup[] {
+  const groups = new Map<string, ClashGroup>();
+  clashes.forEach((c) => {
+    const key = [c.first.title, c.second.title].sort().join('|');
+    const g = groups.get(key);
+    if (g) g.times += 1;
+    else groups.set(key, { ...c, times: 1 });
+  });
+  return [...groups.values()];
+}
+
+/** Hours to draw: a normal day from 7 to 21, longer only when something happens earlier or later. */
+export function visibleHours(items: CalendarItem[]): { min: string; max: string } {
+  let from = 7;
+  let to = 21;
+  items.filter((i) => !i.allDay).forEach((i) => {
+    const s = new Date(i.start);
+    const e = new Date(i.end);
+    from = Math.min(from, s.getHours());
+    to = Math.max(to, e.toDateString() !== s.toDateString() ? 24 : e.getHours() + (e.getMinutes() > 0 || i.start === i.end ? 1 : 0));
+    // "due 23:59" needs a little room below midnight to be visible
+    if (i.start === i.end && s.getHours() === 23 && s.getMinutes() > 30) to = 24.5;
+  });
+  const hour = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}:00`;
+  return { min: hour(from), max: hour(to) };
+}
+
+/** Maps a calendar item to a FullCalendar event. How it looks is decided in EventContent. */
 export function toEventInput(item: CalendarItem): EventInput {
-  const color = item.color ?? CATEGORY_COLORS[item.category];
+  const color = itemColor(item);
   const deadline = !item.allDay && item.start === item.end;
   return {
     id: item.id,
-    title: (item.fixed ? '\u{1F512} ' : '') + item.title,
+    title: item.title,
     start: item.start,
     end: deadline ? undefined : item.end,
     allDay: item.allDay,

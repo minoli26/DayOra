@@ -18,17 +18,19 @@ export function PriorityHelper() {
         <EmptyState icon={<ListOrdered className="h-8 w-8" />} title="Nothing is waiting for you" description="Tasks, deadlines and bills of the next 14 days appear here in the order to handle them." />
       ) : (
         <Card>
-          <CardHeader title="What to handle first" subtitle="Ranked by urgency (50%), importance (35%) and cost (15%)" icon={<ListOrdered className="h-5 w-5" />} />
-          <ol className="flex flex-col divide-y divide-border">
+          <CardHeader title="What to handle first" subtitle="Start at the top. Sorted by how soon, how important and how expensive it is." icon={<ListOrdered className="h-5 w-5" />} />
+          <ol className="flex flex-col gap-2">
             {data?.map((r) => (
-              <li key={r.item.id} className="flex items-center gap-3 py-3">
-                <span className="w-7 shrink-0 text-center text-lg font-bold text-brand">{r.rank}</span>
+              <li key={r.item.id} className={cn('flex items-center gap-3 rounded-2xl border p-3', r.rank === 1 ? 'border-brand/30 bg-brand/5' : 'border-border/70')}>
+                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold', r.rank <= 3 ? 'gradient-brand text-brand-fg' : 'bg-surface-2 text-muted')}>{r.rank}</span>
                 <div className="min-w-0 flex-1">
-                  <Link to={r.item.link} className="block truncate text-sm font-semibold hover:underline">{r.item.title}</Link>
+                  <Link to={r.item.link} className="block break-words text-sm font-semibold hover:underline">{r.item.title}</Link>
                   <p className={cn('text-xs', r.overdue ? 'text-danger' : 'text-muted')}>{r.reason}</p>
                 </div>
-                <span className="hidden text-xs text-muted sm:block">{ITEM_LABELS[r.item.type]}</span>
-                <span className="w-10 shrink-0 text-right text-sm font-semibold" title="Score out of 100" aria-label={`Score ${r.score} of 100`}>{r.score}</span>
+                <span className="hidden rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted sm:block">{ITEM_LABELS[r.item.type]}</span>
+                <span className="hidden w-20 shrink-0 sm:block" role="img" title={`Priority ${r.score} of 100`} aria-label={`Priority ${r.score} of 100`}>
+                  <span className="block h-2 overflow-hidden rounded-full bg-surface-2"><span className="gradient-brand block h-full rounded-full" style={{ width: `${Math.min(100, r.score)}%` }} /></span>
+                </span>
               </li>
             ))}
           </ol>

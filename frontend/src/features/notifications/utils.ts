@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { Alarm } from './api';
+import { formatTime, isoDate } from '@/lib/format';
+import type { Alarm, AppNotification } from './api';
 
 export const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -46,6 +47,26 @@ export function untilLabel(at: string, now: number): string {
   if (d) return `in ${d} d${h ? ` ${h} h` : ''}`;
   if (h) return `in ${h} h${m ? ` ${m} min` : ''}`;
   return m ? `in ${m} min` : 'now';
+}
+
+/** "Just now", "12 min ago", "3 h ago", then the time of day. */
+export function agoLabel(at: string, now = Date.now()): string {
+  const minutes = Math.floor((now - new Date(at).getTime()) / 60_000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 360) return `${Math.floor(minutes / 60)} h ago`;
+  return formatTime(at);
+}
+
+/** Notifications under "Today", "Yesterday" and "Earlier"; empty groups are left out. */
+export function groupByAge(list: AppNotification[], today = new Date()): { label: string; items: AppNotification[] }[] {
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const label = (n: AppNotification) => {
+    const day = isoDate(new Date(n.createdAt));
+    return day >= isoDate(today) ? 'Today' : day === isoDate(yesterday) ? 'Yesterday' : 'Earlier';
+  };
+  return ['Today', 'Yesterday', 'Earlier'].map((l) => ({ label: l, items: list.filter((n) => label(n) === l) })).filter((g) => g.items.length > 0);
 }
 
 /** Queries to refresh for each live update type (E19-07). Only queries on screen are fetched again. */

@@ -12,10 +12,10 @@ export const TYPE_LABELS: Record<string, string> = {
 
 export const typeLabel = (type: string) => TYPE_LABELS[type] ?? type.charAt(0) + type.slice(1).toLowerCase();
 
-export const SEVERITIES: { value: Severity; label: string; tone: 'neutral' | 'warning' | 'danger' }[] = [
-  { value: 'CRITICAL', label: 'Critical', tone: 'danger' },
-  { value: 'WARNING', label: 'Warning', tone: 'warning' },
-  { value: 'INFO', label: 'Info', tone: 'neutral' },
+export const SEVERITIES: { value: Severity; label: string; hint: string; tone: 'neutral' | 'warning' | 'danger' }[] = [
+  { value: 'CRITICAL', label: 'Act now', hint: 'Do these first, they cost you money or marks', tone: 'danger' },
+  { value: 'WARNING', label: 'Needs attention', hint: 'Deal with these in the next few days', tone: 'warning' },
+  { value: 'INFO', label: 'Good to know', hint: 'Nothing is wrong, just useful', tone: 'neutral' },
 ];
 
 const MONEY = new Set(['available', 'spent', 'remaining', 'over', 'dailyLimit', 'normalDaily', 'recoveryLimit', 'amount', 'balance',

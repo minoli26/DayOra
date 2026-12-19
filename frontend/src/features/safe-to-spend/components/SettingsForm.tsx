@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, CardHeader, ErrorBanner, Input, Spinner, Toggle } from '@/components/ui';
 import { formatLKR } from '@/lib/format';
@@ -24,9 +25,9 @@ function Form({ initial }: { initial: CashFlowSettings }) {
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
     <Card>
-      <CardHeader title="Your plan" subtitle="Change what is kept aside before the limit is calculated" />
+      <CardHeader title="Your plan" subtitle="Decide what must not be spent" icon={<SlidersHorizontal className="h-5 w-5" />} />
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <Input label="Safety buffer (Rs.)" type="number" min="0" step="any" required value={buffer} onChange={(e) => setBuffer(e.target.value)} />
+        <Input label="Safety buffer (Rs.)" hint="A little money you always keep, for surprises" type="number" min="0" step="any" required value={buffer} onChange={(e) => setBuffer(e.target.value)} />
         {initial.goals.length > 0 && (
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-2 text-sm font-medium">Keep these savings aside</legend>
@@ -36,8 +37,15 @@ function Form({ initial }: { initial: CashFlowSettings }) {
             ))}
           </fieldset>
         )}
-        <Input label="Smoothing factor (0.05 to 0.95)" type="number" min="0.05" max="0.95" step="0.05" required value={factor}
-               hint="Higher follows your latest days faster, lower is steadier" onChange={(e) => setFactor(e.target.value)} />
+        <details className="rounded-xl border border-border/70 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-medium">Advanced: how the forecast learns</summary>
+          <div className="mt-3">
+            <label className="label" htmlFor="forecast-speed">Follow my latest days</label>
+            <input id="forecast-speed" type="range" min="0.05" max="0.95" step="0.05" value={factor} onChange={(e) => setFactor(e.target.value)}
+                   className="w-full accent-brand" />
+            <div className="flex justify-between text-xs text-muted"><span>Slowly, steadier</span><span>{factor}</span><span>Quickly</span></div>
+          </div>
+        </details>
         <ErrorBanner error={save.error} />
         <div className="flex items-center gap-3">
           <Button type="submit" loading={save.isPending}>Save</Button>
