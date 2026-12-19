@@ -11,6 +11,8 @@ const viewport = { width: 1280, height: 800 };
 export default defineConfig({
   ...base,
   testMatch: 'quality.spec.ts',
+  // GitHub's machines are much slower, above all right after the server started
+  ...(process.env.CI ? { timeout: 90_000, expect: { timeout: 20_000 } } : {}),
   projects: [
     { name: 'chromium', use: { browserName: 'chromium', viewport, ...chromium } },
     { name: 'firefox', use: { browserName: 'firefox', viewport } },

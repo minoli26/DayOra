@@ -98,8 +98,8 @@ test.describe('keyboard (E29-06)', () => {
     await expect(add).toBeFocused();
   });
 
-  test('everything clickable can get the focus', async ({ page }) => {
-    for (const path of MAIN_PAGES) {
+  for (const path of MAIN_PAGES) {
+    test(`everything clickable on ${path} can get the focus`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator('#main')).toBeVisible();
       await page.waitForLoadState('networkidle');
@@ -110,6 +110,6 @@ test.describe('keyboard (E29-06)', () => {
           && !el.querySelector('a[href], button, input, select'))
         .map((el) => `${location.pathname} ${el.tagName} ${el.className} ${el.textContent?.slice(0, 30)}`));
       expect(unreachable).toEqual([]);
-    }
-  });
+    });
+  }
 });
