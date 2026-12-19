@@ -55,6 +55,13 @@ describe('insights', () => {
     await waitFor(() => expect(calls).toContainEqual(expect.objectContaining({ url: expect.stringContaining('/i1/dismiss'), body: { dismissed: true } })));
   });
 
+  it('opens the insight that was clicked on the Today page', async () => {
+    server([insight(), insight({ id: 'i2', title: 'Other', reason: 'Another reason.' })]);
+    renderWithProviders(<InsightsPage />, { route: '/insights?open=i1' });
+    expect(await screen.findByText('Your balance is Rs. 15,000.')).toBeInTheDocument();
+    expect(screen.queryByText('Another reason.')).not.toBeInTheDocument();
+  });
+
   it('filters by type and severity', async () => {
     server([]);
     renderWithProviders(<InsightsPage />);

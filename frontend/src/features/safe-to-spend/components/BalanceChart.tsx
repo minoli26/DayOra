@@ -26,13 +26,13 @@ export function BalanceChart({ data }: { data: CashFlow }) {
   const today = data.actual[data.actual.length - 1]?.date;
   return (
     <ChartCard
-      title="Projected balance"
-      subtitle={`Expected spending: ${formatLKR(data.forecast.weekday)} on weekdays, ${formatLKR(data.forecast.weekend)} on weekend days${data.forecast.source === 'DEFAULT' ? ' (typical values until you have 4 weeks of data)' : ''}`}
+      title="Where your balance is going"
+      subtitle={`Based on your usual spending: ${formatLKR(data.forecast.weekday, { whole: true })} on weekdays, ${formatLKR(data.forecast.weekend, { whole: true })} on weekend days${data.forecast.source === 'DEFAULT' ? ' (typical values until you have 4 weeks of data)' : ''}`}
       footer={(
         <>
           <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
-            <li className="flex items-center gap-2"><span className="w-5 border-t-2 border-brand" aria-hidden />Actual</li>
-            <li className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-brand" aria-hidden />Projected</li>
+            <li className="flex items-center gap-2"><span className="w-5 border-t-2 border-brand" aria-hidden />Your balance</li>
+            <li className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-brand" aria-hidden />What we expect</li>
             <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-warning" aria-hidden />Bill due</li>
           </ul>
           <details className="mt-3 text-sm">

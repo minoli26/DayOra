@@ -18,6 +18,7 @@ export function RulesPanel() {
   const types = [...new Set((data ?? []).map((r) => r.type))];
   return (
     <div className="flex flex-col gap-5">
+      <p className="text-sm text-muted">Choose what DayOra may tell you about. Switch off anything you do not need.</p>
       <ErrorBanner error={error ?? set.error} />
       {types.map((type) => (
         <Card key={type}>

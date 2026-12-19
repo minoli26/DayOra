@@ -2,7 +2,9 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('card p-4 sm:p-5', className)} {...rest} />;
+  // An own padding replaces the default one; both together would be decided by the order in the style sheet
+  const ownPadding = /(^|\s)p-\d/.test(className ?? '');
+  return <div className={cn('card', !ownPadding && 'p-4 sm:p-5', className)} {...rest} />;
 }
 
 export function CardHeader({ title, subtitle, action, icon }: {

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ChevronDown, LayoutDashboard, Menu, Moon, SlidersHorizontal, Sun, Sunrise, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { headerItems, useNavItems, type NavItem } from './registry';
 import { AREAS, areaBySection, areaBySlug, areaPath, useEnabledAreas, type Area } from './areas';
+import { PageMetaContext, type PageMeta } from '@/components/ui/pageMeta';
 import { useThemeStore, resolveDark } from '@/stores/themeStore';
 
 const home: NavItem = { to: '/', label: 'Today', icon: LayoutDashboard, order: 0, mobile: true, section: 'main' };
@@ -108,6 +109,8 @@ export function AppLayout() {
     : areaBySection(page?.section);
   // A page from a switched-off area (opened by link) still shows its area so you are never lost.
   const shown = AREAS.filter((a) => enabled.includes(a) || a === currentArea);
+  const meta = useMemo<PageMeta>(() => ({ icon: page?.icon, tone: page?.section ?? 'main', area: areaBySection(page?.section)?.label }),
+    [page?.icon, page?.section]);
   const pagesOf = (a: Area) => all.filter((i) => i.section === a.section);
 
   const nav = (onClick?: () => void) => (
@@ -193,7 +196,7 @@ export function AppLayout() {
         </header>
 
         <main id="main" key={location.pathname} className="mx-auto w-full max-w-6xl flex-1 animate-fade-in px-4 pb-28 pt-6 md:px-8 md:pb-12">
-          <Outlet />
+          <PageMetaContext.Provider value={meta}><Outlet /></PageMetaContext.Provider>
         </main>
 
         <nav className="glass fixed inset-x-3 bottom-3 z-30 grid rounded-2xl border p-1.5 shadow-pop md:hidden"

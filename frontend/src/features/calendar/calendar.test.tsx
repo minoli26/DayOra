@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockFetch, renderWithProviders } from '@/test/utils';
 import type { CalendarItem } from './api';
-import { buildRule, describeRule, occurrenceOf, parseRule, seriesOnly, toEventInput } from './utils';
+import { buildRule, describeRule, groupClashes, occurrenceOf, parseRule, seriesOnly, splitTitle, toEventInput, visibleHours } from './utils';
 import { MoveDialog } from './components/MoveDialog';
 import { FilterPanel } from './components/FilterPanel';
 import { EventForm } from './components/EventForm';
@@ -33,6 +33,21 @@ describe('calendar utils', () => {
     expect(deadline.editable).toBe(false);
     expect(deadline.classNames).toContain('cal-deadline');
     expect(toEventInput({ ...base, fixed: true }).title).toContain('Sprint review');
+  });
+
+  it('draws a normal day and grows for early or late items', () => {
+    const at = (h: number, m = 0) => new Date(2026, 11, 21, h, m).toISOString();
+    expect(visibleHours([])).toEqual({ min: '07:00:00', max: '21:00:00' });
+    expect(visibleHours([{ ...base, start: at(5, 30), end: at(6) }, { ...base, start: at(23, 59), end: at(23, 59) }])).toEqual({ min: '05:00:00', max: '24:30:00' });
+    expect(visibleHours([{ ...base, allDay: true, start: at(0), end: at(0) }])).toEqual({ min: '07:00:00', max: '21:00:00' });
+  });
+
+  it('reads titles and shows a repeated overlap once', () => {
+    expect(splitTitle('SE2020 Architecture (LECTURE)')).toEqual({ title: 'SE2020 Architecture', kind: 'Lecture' });
+    expect(splitTitle('Gym (with Nimal)')).toEqual({ title: 'Gym (with Nimal)' });
+    const other = { ...base, id: 'CUSTOM:c1', title: 'Gym' };
+    const clash = { first: base, second: other, overlapMinutes: 30 };
+    expect(groupClashes([clash, { ...clash, first: other, second: base }])).toEqual([{ ...clash, times: 2 }]);
   });
 
   it('knows occurrences and series-only items', () => {
@@ -89,6 +104,7 @@ describe('FilterPanel', () => {
     );
     await userEvent.click(screen.getByLabelText('Work'));
     expect(onChange).toHaveBeenLastCalledWith({ hiddenTypes: ['MEETING', 'SHIFT', 'WORK_TASK'], hiddenModules: [] });
+    await userEvent.click(screen.getByRole('button', { name: /More filters/ }));
     await userEvent.click(screen.getByRole('button', { name: 'CS101' }));
     expect(onChange).toHaveBeenLastCalledWith({ hiddenTypes: [], hiddenModules: ['mod1'] });
   });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ListChecks, Mail, MoonStar } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, CardHeader, ErrorBanner, Input, Spinner, Toggle } from '@/components/ui';
 import { notificationApi, type NotificationPreferences, type TypePreference } from '../api';
@@ -32,7 +33,7 @@ function Form({ initial }: { initial: NotificationPreferences }) {
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <Card>
-        <CardHeader title="What you get" subtitle="Switching off 'In app' stops that type completely." />
+        <CardHeader icon={<ListChecks className="h-5 w-5" />} title="What you get" subtitle="Switching off 'In app' stops that type completely." />
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -60,7 +61,7 @@ function Form({ initial }: { initial: NotificationPreferences }) {
         </div>
       </Card>
       <Card className="space-y-4">
-        <CardHeader title="Quiet hours" subtitle="No push or email. Notifications wait in the app; only urgent alarms ring." />
+        <CardHeader icon={<MoonStar className="h-5 w-5" />} title="Quiet hours" subtitle="No push or email. Notifications wait in the app; only urgent alarms ring." />
         <Toggle label="Use quiet hours" checked={form.quietEnabled} onChange={(quietEnabled) => set({ quietEnabled })} />
         {form.quietEnabled && (
           <>
@@ -76,7 +77,7 @@ function Form({ initial }: { initial: NotificationPreferences }) {
         )}
       </Card>
       <Card className="space-y-4">
-        <CardHeader title="Daily summary email" subtitle="Today's plan plus bills and deadlines for the next 7 days." />
+        <CardHeader icon={<Mail className="h-5 w-5" />} title="Daily summary email" subtitle="Today's plan plus bills and deadlines for the next 7 days." />
         <Toggle label="Send me a summary every day" checked={form.dailySummary} onChange={(dailySummary) => set({ dailySummary })} />
         {form.dailySummary && (
           <Input label="Send at" type="time" required value={form.summaryTime.slice(0, 5)} onChange={(e) => set({ summaryTime: e.target.value })} />

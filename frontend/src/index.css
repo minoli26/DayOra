@@ -111,28 +111,130 @@
   }
 }
 
-/* FullCalendar inherits the theme */
+/* FullCalendar inherits the theme. Its own toolbar is replaced by the one in CalendarPage. */
 .fc {
-  --fc-border-color: rgb(var(--border));
+  --fc-border-color: rgb(var(--border) / 0.7);
   --fc-page-bg-color: rgb(var(--surface));
   --fc-neutral-bg-color: rgb(var(--surface-2));
-  --fc-today-bg-color: rgb(var(--brand) / 0.08);
-  --fc-button-bg-color: rgb(var(--brand));
-  --fc-button-border-color: rgb(var(--brand));
-  --fc-button-active-bg-color: rgb(var(--brand) / 0.85);
-  --fc-button-hover-bg-color: rgb(var(--brand) / 0.9);
-  --fc-button-text-color: rgb(var(--brand-fg));
+  --fc-today-bg-color: rgb(var(--brand) / 0.05);
+  --fc-highlight-color: rgb(var(--brand) / 0.15);
+  --fc-now-indicator-color: rgb(var(--danger));
   font-size: 0.85rem;
 }
-.fc .fc-button {
-  border-radius: 0.75rem;
-  text-transform: capitalize;
+.fc .fc-scrollgrid {
+  border-radius: 1rem;
+  overflow: hidden;
 }
-.fc .fc-toolbar-title {
-  font-size: 1.1rem;
+.fc .fc-col-header-cell-cushion {
+  padding: 0.6rem 0.25rem;
+  font-weight: 600;
+  color: rgb(var(--muted));
+}
+.fc .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
+  color: rgb(var(--brand));
+  font-weight: 800;
+}
+.fc .fc-timegrid-slot {
+  height: 1.75rem;
+}
+/* only full hours get a line */
+.fc .fc-timegrid-slot-minor {
+  border-top-color: transparent;
+}
+.fc .fc-timegrid-slot-label-cushion,
+.fc .fc-timegrid-axis-cushion {
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  color: rgb(var(--muted));
+}
+.fc .fc-timegrid-now-indicator-line {
+  border-color: rgb(var(--danger));
+  border-width: 2px 0 0;
+}
+.fc .fc-daygrid-day-number {
+  padding: 0.4rem 0.6rem;
   font-weight: 600;
 }
-.fc .fc-event {
-  border-radius: 0.4rem;
-  padding: 1px 4px;
+.fc .fc-more-link {
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgb(var(--brand));
+}
+.fc .fc-event,
+.fc .fc-event:hover {
+  border: 0;
+  background: transparent !important;
+  box-shadow: none;
+  cursor: pointer;
+}
+.fc .fc-timegrid-event .fc-event-main,
+.fc .fc-daygrid-event .fc-event-main {
+  padding: 0;
+}
+.fc .fc-daygrid-event {
+  display: block;
+  padding: 0;
+}
+
+/* One calendar item: a light tint and a solid edge of its colour (--cal) with normal text colour */
+.cal-item {
+  container-type: inline-size;
+  height: 100%;
+  overflow: hidden;
+  border-left: 4px solid var(--cal);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--cal) 18%, rgb(var(--surface)));
+  padding: 0.25rem 0.4rem;
+  color: rgb(var(--fg));
+  line-height: 1.25;
+}
+.fc .fc-event:hover .cal-item {
+  background: color-mix(in srgb, var(--cal) 28%, rgb(var(--surface)));
+}
+.cal-item-title {
+  overflow: hidden;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cal-item-time {
+  overflow: hidden;
+  font-size: 0.72rem;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-item-line .cal-item-title svg {
+  margin-top: -2px;
+}
+/* several items side by side: only the name fits */
+@container (max-width: 4.5rem) {
+  .cal-item-title {
+    margin-inline: -0.2rem;
+    font-size: 0.65rem;
+    overflow-wrap: normal;
+  }
+  .cal-item-title svg,
+  .cal-item-time {
+    display: none;
+  }
+}
+.cal-item-line {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-block: 0.15rem;
+}
+.cal-item-line .cal-item-title {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-item-line .cal-item-time {
+  flex-shrink: 0;
+}
+.cal-item-deadline {
+  border: 1.5px dashed var(--cal);
+  border-left: 4px solid var(--cal);
 }
