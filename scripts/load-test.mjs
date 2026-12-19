@@ -2,12 +2,14 @@
  * Simple load test (E29-05): `node scripts/load-test.mjs [users] [seconds]` against the running stack with demo data.
  * Every virtual user opens the pages a person opens, with a short pause between them. The run fails when the 95th
  * percentile is over the target: 2 s for the dashboard (all of its requests together) and 500 ms for each API.
+ * With LOAD_TEST_REPORT_ONLY=1 slow answers are only shown and just failed requests fail the run.
  * Start the stack with RATE_LIMIT_REQUESTS=100000, because all virtual users share the demo account.
  */
 const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
 const USERS = Number(process.argv[2] ?? 20);
 const SECONDS = Number(process.argv[3] ?? 40);
 const WARM_UP = 5;
+const REPORT_ONLY = process.env.LOAD_TEST_REPORT_ONLY === '1';
 
 const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 const month = `${day(0).slice(0, 8)}01`;
@@ -61,4 +63,4 @@ const rows = [...times].map(([name, list]) => {
 console.log(`${USERS} users, ${SECONDS} s`);
 console.table(rows);
 if (failures.size) console.log('Failed requests:', Object.fromEntries(failures));
-process.exit(failures.size === 0 && rows.every((r) => r.ok) ? 0 : 1);
+process.exit(failures.size === 0 && (REPORT_ONLY || rows.every((r) => r.ok)) ? 0 : 1);

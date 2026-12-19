@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # Restores a backup made by backup.sh (E29-04).
-#   scripts/restore.sh <file> --check    restore into a temporary database, compare it with the live one, drop it
-#   scripts/restore.sh <file> --replace  replace the live database; the old one is kept under another name
+#   sh scripts/restore.sh <file> --check    restore into a temporary database, compare it with the live one, drop it
+#   sh scripts/restore.sh <file> --replace  replace the live database; the old one is kept under another name
 set -eu
-file=${1:?"Usage: scripts/restore.sh <file> --check|--replace"}
-mode=${2:?"Usage: scripts/restore.sh <file> --check|--replace"}
+file=${1:?"Usage: sh scripts/restore.sh <file> --check|--replace"}
+mode=${2:?"Usage: sh scripts/restore.sh <file> --check|--replace"}
 file=$(cd "$(dirname "$file")" && pwd)/$(basename "$file")
 cd "$(dirname "$0")/.."
 

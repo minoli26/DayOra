@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Backs up the database of the Docker stack (E29-04). Usage: scripts/backup.sh [folder]
+# Backs up the database of the Docker stack (E29-04). Usage: sh scripts/backup.sh [folder]
 set -eu
 cd "$(dirname "$0")/.."
 dir=${1:-backups}

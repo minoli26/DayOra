@@ -28,12 +28,12 @@ balancer's address and shares one limit.
 ## Backup and restore
 
 ```bash
-scripts/backup.sh                        # writes backups/dayora-<date>.dump, keeps 14 days
-scripts/restore.sh <file> --check        # restores into a temporary database and compares the row counts
-scripts/restore.sh <file> --replace      # replaces the live database, keeps the old one under another name
+sh scripts/backup.sh                     # writes backups/dayora-<date>.dump, keeps 14 days
+sh scripts/restore.sh <file> --check     # restores into a temporary database and compares the row counts
+sh scripts/restore.sh <file> --replace   # replaces the live database, keeps the old one under another name
 ```
 
-A daily backup with cron: `0 2 * * * /path/to/dayora/scripts/backup.sh`. Copy the files to another machine as well.
+A daily backup with cron: `0 2 * * * sh /path/to/dayora/scripts/backup.sh`. Copy the files to another machine as well.
 Uploaded files are not part of the database backup; in production S3 versioning protects them.
 
 **Production (AWS RDS):** `deploy/rds-postgres.yml` creates the database with automated backups (14 days, any second
@@ -64,6 +64,11 @@ Result on 19 December 2026 (laptop, Docker stack, demo data, 20 users for 40 s, 
 | Calendar, five weeks | 74 ms | 127 ms | 500 ms |
 | Transactions, list and search | 30 ms | 54 ms | 500 ms |
 | All other APIs | 20-38 ms | 37-72 ms | 500 ms |
+
+With only 2 processor cores for the server (10 users) the medians stay at 24-75 ms, but 95 % of `/api/today` took up to
+905 ms, which misses the 500 ms target. Right after a start the server needs a minute or two of use to reach full speed.
+
+On GitHub the load test only fails on failed requests, because shared runners are too uneven for time limits.
 
 It measures server answers, without the time the browser needs to draw the page. The demo account holds a few months of
 data, so repeat the test with more data before launch.
