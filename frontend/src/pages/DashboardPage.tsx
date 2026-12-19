@@ -17,7 +17,7 @@ export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const areas = useEnabledAreas();
   // Only the areas the user switched on; widgets without an area (e.g. general ones) always show.
-  const widgets = dashboardWidgets().filter((w) => w.section === 'main' || areas.some((a) => a.section === w.section));
+  const widgets = dashboardWidgets().filter((w) => !w.areaOnly && (w.section === 'main' || areas.some((a) => a.section === w.section)));
   const today = new Date();
   const span = { 1: '', 2: 'lg:col-span-2', 3: 'lg:col-span-3' } as const;
 
@@ -60,7 +60,7 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {widgets.map(({ id, component: Widget, span: s = 1 }, i) => (
             <div key={id}
-                 className={cn('min-w-0 animate-fade-in transition-transform duration-200 hover:-translate-y-0.5 [&>.card]:h-full', span[s], s > 1 && 'md:col-span-2')}
+                 className={cn('min-w-0 animate-fade-in empty:hidden transition-transform duration-200 hover:-translate-y-0.5 [&>.card]:h-full', span[s], s > 1 && 'md:col-span-2')}
                  style={{ animationDelay: `${i * 60}ms` }}>
               <Widget />
             </div>
