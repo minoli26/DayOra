@@ -178,7 +178,7 @@ public class ReminderService {
     private void forEach(List<UUID> ids, Consumer<Reminder> action) {
         for (UUID id : ids) {
             try {
-                tx.executeWithoutResult(t -> reminders.findById(id).ifPresent(action));
+                tx.executeWithoutResult(t -> reminders.lockById(id).ifPresent(action));
             } catch (RuntimeException e) {
                 log.warn("Reminder {} could not be processed: {}", id, e.toString());
             }
