@@ -41,9 +41,11 @@ export function ModulesPage() {
                     <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add module</Button>
                   </>} />
       <ErrorBanner error={modules.error} />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Semester week" value={semester.weekNumber ? `Week ${semester.weekNumber} of ${semester.totalWeeks}` : 'Not started'} icon={<CalendarRange className="h-5 w-5" />}
-                  hint={<ProgressBar value={progress} label="Semester progress" />} />
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="col-span-2 sm:col-span-1">
+          <StatCard label="Semester week" value={semester.weekNumber ? `Week ${semester.weekNumber} of ${semester.totalWeeks}` : 'Not started'} icon={<CalendarRange className="h-5 w-5" />}
+                    hint={<ProgressBar value={progress} label="Semester progress" />} />
+        </div>
         <StatCard label="Modules" value={semester.moduleCount} icon={<BookOpen className="h-5 w-5" />} />
         <StatCard label="Credits" value={semester.totalCredits} icon={<GraduationCap className="h-5 w-5" />} />
       </div>

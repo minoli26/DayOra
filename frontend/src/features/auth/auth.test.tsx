@@ -106,3 +106,16 @@ describe('auth feature', () => {
     expect(await screen.findByText('Dashboard')).toBeInTheDocument();
   });
 });
+
+describe('password eye button', () => {
+  it('shows and hides what was typed', async () => {
+    renderWithProviders(<LoginPage />);
+    const box = screen.getByLabelText('Password');
+    await userEvent.type(box, 'Secret@123');
+    expect(box).toHaveAttribute('type', 'password');
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(box).toHaveAttribute('type', 'text');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(box).toHaveAttribute('type', 'password');
+  });
+});

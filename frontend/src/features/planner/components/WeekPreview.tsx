@@ -22,8 +22,10 @@ export function WeekPreview({ view, onSelect, onMove, onPick }: {
   onMove: (block: PlanBlock, start: Date, revert: () => void) => void;
   onPick: (start: Date, end: Date) => void;
 }) {
-  const days = view.settings.horizonDays;
-  const views = useMemo(() => ({ plan: { type: 'timeGrid', duration: { days }, dayHeaderFormat: DAY_HEADER } }), [days]);
+  // a phone shows three days at a time with arrows; seven columns would be too narrow to read
+  const phone = window.matchMedia?.('(max-width: 639px)').matches ?? false;
+  const days = phone ? 3 : view.settings.horizonDays;
+  const views = useMemo(() => ({ plan: { type: 'timeGrid', duration: { days }, dateIncrement: { days }, dayHeaderFormat: DAY_HEADER } }), [days]);
   const events: EventInput[] = useMemo(() => [
     ...view.busy.map((b, i) => ({ id: `busy-${i}`, title: b.title, start: b.start, end: b.end, editable: false, extendedProps: { busy: true } })),
     ...view.blocks.map((b) => ({ id: b.id, title: b.title, start: b.start, end: b.end, editable: b.status !== 'MISSED', extendedProps: { block: b } })),
@@ -62,7 +64,8 @@ export function WeekPreview({ view, onSelect, onMove, onPick }: {
         slotLabelFormat={HOUR_FORMAT}
         eventMinHeight={30}
         slotEventOverlap={false}
-        headerToolbar={false}
+        headerToolbar={phone ? { left: 'prev', center: 'title', right: 'next' } : false}
+        titleFormat={{ day: 'numeric', month: 'short' }}
         eventDurationEditable={false}
         selectable
         selectMirror

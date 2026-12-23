@@ -72,14 +72,19 @@ public class FinanceSeedContributor implements SeedContributor {
             boolean weekend = day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY;
             boolean busy = ctx.isBusy(day);
 
+            if (day.equals(ctx.historyStart())) {
+                // money brought into the semester, so the demo wallet starts (and stays) above zero
+                rows.add(tx(ctx, wallet, Transaction.Type.INCOME, day, LocalTime.of(8, 0), 75000, null,
+                        "Savings from last semester", Transaction.PaymentMethod.BANK_TRANSFER, Transaction.IncomeType.OTHER));
+            }
             if (day.getDayOfMonth() == 1) {
-                rows.add(tx(ctx, wallet, Transaction.Type.INCOME, day, LocalTime.of(9, 0), 30000, null,
+                rows.add(tx(ctx, wallet, Transaction.Type.INCOME, day, LocalTime.of(9, 0), 40000, null,
                         "Monthly allowance", Transaction.PaymentMethod.BANK_TRANSFER, Transaction.IncomeType.ALLOWANCE));
                 spend.add(day, LocalTime.of(10, 0), 1499, "Mobile & Internet", "Data package",
                         Transaction.PaymentMethod.EWALLET);
             }
             if (day.getDayOfMonth() == 25) {
-                rows.add(tx(ctx, wallet, Transaction.Type.INCOME, day, LocalTime.of(18, 0), ctx.between(8000, 12000, 500),
+                rows.add(tx(ctx, wallet, Transaction.Type.INCOME, day, LocalTime.of(18, 0), ctx.between(15000, 22000, 500),
                         null, "Tutoring (part-time)", Transaction.PaymentMethod.BANK_TRANSFER,
                         Transaction.IncomeType.PART_TIME));
             }
@@ -153,12 +158,12 @@ public class FinanceSeedContributor implements SeedContributor {
                 new BigDecimal("12000"), RecurringItem.AmountType.FIXED, cat.get("Boarding / Rent/Rent"), null, wallet,
                 RecurringItem.Frequency.MONTHLY, 5, null, start, null, "3,1", true));
         recurring.create(ctx.userId(), new RecurringRequest("Monthly allowance", RecurringItem.Direction.INCOME,
-                new BigDecimal("30000"), RecurringItem.AmountType.FIXED, null, Transaction.IncomeType.ALLOWANCE, wallet,
+                new BigDecimal("40000"), RecurringItem.AmountType.FIXED, null, Transaction.IncomeType.ALLOWANCE, wallet,
                 RecurringItem.Frequency.MONTHLY, 1, null, ctx.today().plusDays(1), null, "1", true));
 
-        budgets.create(ctx.userId(), new BudgetRequest(null, Budget.Period.MONTHLY, new BigDecimal("40000"), false));
-        budgets.create(ctx.userId(), new BudgetRequest(cat.get("Food"), Budget.Period.MONTHLY, new BigDecimal("16000"), true));
-        budgets.create(ctx.userId(), new BudgetRequest(cat.get("Transport"), Budget.Period.MONTHLY, new BigDecimal("4000"), false));
+        budgets.create(ctx.userId(), new BudgetRequest(null, Budget.Period.MONTHLY, new BigDecimal("62000"), false));
+        budgets.create(ctx.userId(), new BudgetRequest(cat.get("Food"), Budget.Period.MONTHLY, new BigDecimal("32000"), true));
+        budgets.create(ctx.userId(), new BudgetRequest(cat.get("Transport"), Budget.Period.MONTHLY, new BigDecimal("7500"), false));
         budgets.create(ctx.userId(), new BudgetRequest(cat.get("Entertainment"), Budget.Period.WEEKLY, new BigDecimal("2500"), false));
 
         SavingsService.GoalDto goal = savings.create(ctx.userId(), new SavingsService.GoalRequest("Laptop fund",

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, CheckCheck, MoonStar, Timer } from 'lucide-react';
+import { Bell, CheckCheck, ChevronDown, ChevronUp, MoonStar, Timer } from 'lucide-react';
 import { Button, EmptyState, ErrorBanner, PageHeader, Segmented, Spinner, Tabs } from '@/components/ui';
 import { notificationApi } from '../api';
 import { NotificationItem } from '../components/NotificationItem';
 import { PreferencesForm } from '../components/PreferencesForm';
-import { groupByAge } from '../utils';
+import { foldBudgetAlerts, groupByAge, type InboxEntry } from '../utils';
 
 const GUIDE = [
   { icon: Bell, title: 'Nothing gets missed', text: 'Bills, deadlines, alarms and advice arrive here. A dot marks what you have not read.' },
@@ -52,15 +52,37 @@ function Inbox() {
         <EmptyState icon={<Bell className="h-6 w-6" />} title="You are all caught up"
           description="Add reminders from any item in your calendar." />
       ) : (
-        groupByAge(data).map((g) => (
-          <section key={g.label} aria-label={g.label}>
-            <h2 className="mb-2 mt-2 flex items-center gap-2 text-sm font-bold">{g.label}<span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-muted">{g.items.length}</span></h2>
-            <div className="card overflow-hidden">
-              <ul className="divide-y divide-border/70">{g.items.map((n) => <NotificationItem key={n.id} n={n} />)}</ul>
-            </div>
-          </section>
-        ))
+        groupByAge(data).map((g) => {
+          const entries = foldBudgetAlerts(g.items);
+          return (
+            <section key={g.label} aria-label={g.label}>
+              <h2 className="mb-2 mt-2 flex items-center gap-2 text-sm font-bold">{g.label}<span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-muted">{entries.length}</span></h2>
+              <div className="card overflow-hidden">
+                <ul className="divide-y divide-border/70">{entries.map((e) => <Entry key={e.n.id} e={e} />)}</ul>
+              </div>
+            </section>
+          );
+        })
       )}
     </div>
+  );
+}
+
+/** The newest alert, with earlier alerts about the same budget behind a small toggle. */
+function Entry({ e }: { e: InboxEntry }) {
+  const [open, setOpen] = useState(false);
+  if (e.older.length === 0) return <NotificationItem n={e.n} />;
+  return (
+    <>
+      <NotificationItem n={e.n} />
+      <li className="bg-surface-2/40 px-4 py-1.5">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+          className="flex items-center gap-1 pl-10 text-xs font-medium text-muted hover:text-fg">
+          {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {open ? 'Hide' : 'Show'} {e.older.length} earlier {e.older.length === 1 ? 'alert' : 'alerts'} for this budget
+        </button>
+      </li>
+      {open && e.older.map((n) => <NotificationItem key={n.id} n={n} />)}
+    </>
   );
 }

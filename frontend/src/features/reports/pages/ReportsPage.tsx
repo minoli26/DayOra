@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
-  Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ReferenceLine, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ReferenceLine, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { FileDown, FileSpreadsheet, TrendingDown, TrendingUp } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, ChartCard, EmptyState, ErrorBanner, Input, PageHeader, Select, Spinner } from '@/components/ui';
@@ -160,21 +160,31 @@ function MonthComparisonCard() {
 function CashflowChart() {
   const { data } = useQuery({ queryKey: ['reports', 'cash', 6], queryFn: () => reportApi.cashflow(6) });
   const c = chartColors();
+  const months = (data?.months ?? []).map((m) => ({ ...m, label: monthLabel(m.month) }));
+  const rate = data?.averageSavingsRate;
+  const subtitle = rate == null ? 'Money in and money out, month by month'
+    : rate >= 0 ? `Money in (green) and out (red). On average you kept ${formatPercent(rate, 0)} of what came in.`
+      : `Money in (green) and out (red). On average you spent ${formatPercent(-rate, 0)} more than came in.`;
   return (
-    <ChartCard title="Income vs expenses" subtitle={data ? `Average savings rate ${formatPercent(data.averageSavingsRate, 1)}` : undefined}>
-      <ComposedChart data={data?.months ?? []} margin={{ left: -10, right: 0 }}>
+    <ChartCard title="Income vs expenses" subtitle={subtitle}>
+      <BarChart data={months} margin={{ left: -10, right: 0 }}>
         <CartesianGrid vertical={false} stroke={c.grid} />
-        <XAxis dataKey="month" tick={{ fontSize: 11, fill: c.muted }} />
-        <YAxis yAxisId="rs" tickFormatter={compactRs} tick={{ fontSize: 11, fill: c.muted }} />
-        <YAxis yAxisId="pct" orientation="right" tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 11, fill: c.muted }} />
-        <Tooltip formatter={(v: number, name: string) => (name === 'Savings rate' ? `${v}%` : formatLKR(v))} />
+        <XAxis dataKey="label" tick={{ fontSize: 11, fill: c.muted }} />
+        <YAxis tickFormatter={compactRs} tick={{ fontSize: 11, fill: c.muted }} />
+        <Tooltip formatter={(v: number) => formatLKR(v)} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Bar yAxisId="rs" dataKey="income" name="Income" fill={c.success} radius={[4, 4, 0, 0]} />
-        <Bar yAxisId="rs" dataKey="expense" name="Expenses" fill={c.danger} radius={[4, 4, 0, 0]} />
-        <Line yAxisId="pct" dataKey="savingsRate" name="Savings rate" stroke={c.brand} strokeWidth={2} dot />
-      </ComposedChart>
+        <Bar dataKey="income" name="Income" fill={c.success} radius={[4, 4, 0, 0]} />
+        <Bar dataKey="expense" name="Expenses" fill={c.danger} radius={[4, 4, 0, 0]} />
+      </BarChart>
     </ChartCard>
   );
+}
+
+/** "2026-08" becomes "Aug 26". */
+function monthLabel(month: string) {
+  const [y, m] = month.split('-').map(Number);
+  if (!y || !m) return month;
+  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 }
 
 function HeatmapCard({ from, to }: { from: string; to: string }) {

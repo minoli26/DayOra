@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ListTodo, Plus, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronUp, ListTodo, Plus, SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Button, EmptyState, ErrorBanner, Input, Select, Spinner } from '@/components/ui';
 import { PRIORITY_LABEL, QUADRANTS, STATUSES, STATUS_LABEL, workApi, type Priority, type Quadrant, type Task, type TaskFilter, type TaskStatus } from '../api';
@@ -77,9 +77,35 @@ export function TaskList() {
         <EmptyState icon={<ListTodo className="h-6 w-6" />} title="No tasks here" description="Add a task or change the filters."
                     action={<Button icon={<Plus className="h-4 w-4" />} onClick={() => editor.open()}>New task</Button>} />
       ) : (
-        <ul className="flex flex-col gap-2">{tasks.data!.map((t) => <TaskRow key={t.id} task={t} onOpen={(x) => editor.open(x)} />)}</ul>
+        <TaskGroups tasks={tasks.data!} splitDone={!f.status} onOpen={(x) => editor.open(x)} />
       )}
       {editor.modal}
+    </div>
+  );
+}
+
+/** Open tasks first; finished ones fold away underneath so the list shows what is left to do. */
+function TaskGroups({ tasks, splitDone, onOpen }: { tasks: Task[]; splitDone: boolean; onOpen: (t: Task) => void }) {
+  const [showDone, setShowDone] = useState(false);
+  const open = splitDone ? tasks.filter((t) => t.status !== 'DONE') : tasks;
+  const done = splitDone ? tasks.filter((t) => t.status === 'DONE') : [];
+  return (
+    <div className="flex flex-col gap-3">
+      {open.length > 0 ? (
+        <ul className="flex flex-col gap-2">{open.map((t) => <TaskRow key={t.id} task={t} onOpen={onOpen} />)}</ul>
+      ) : (
+        <p className="rounded-2xl bg-success/10 p-4 text-sm text-success">Nothing left to do here. Well done!</p>
+      )}
+      {done.length > 0 && (
+        <div>
+          <button type="button" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}
+            className="flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
+            {showDone ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            {showDone ? 'Hide' : 'Show'} {done.length} finished {done.length === 1 ? 'task' : 'tasks'}
+          </button>
+          {showDone && <ul className="mt-2 flex flex-col gap-2 opacity-80">{done.map((t) => <TaskRow key={t.id} task={t} onOpen={onOpen} />)}</ul>}
+        </div>
+      )}
     </div>
   );
 }

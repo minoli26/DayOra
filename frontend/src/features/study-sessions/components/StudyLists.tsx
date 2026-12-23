@@ -32,7 +32,7 @@ export function SessionPlan({ onStartTimer }: { onStartTimer?: () => void }) {
           {data.map((s) => (
             <li key={s.id}>
               <Card className="flex flex-wrap items-center gap-3 border-l-4 p-4" style={{ borderLeftColor: s.module?.color }}>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-full sm:basis-0">
                   <p className="font-medium">{s.title} <span className="text-xs" style={{ color: s.module?.color }}>{s.module?.code}</span></p>
                   <p className="text-xs text-muted">{formatDate(s.plannedStart, { weekday: 'short', day: 'numeric', month: 'short' })} {formatTime(s.plannedStart)} - {formatTime(s.plannedEnd)} ({minutesLabel(s.plannedMinutes)}){s.loggedMinutes > 0 && ` - studied ${minutesLabel(s.loggedMinutes)}`}</p>
                 </div>

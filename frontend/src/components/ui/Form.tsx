@@ -1,4 +1,5 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 interface FieldProps {
@@ -22,21 +23,37 @@ function FieldShell({ id, label, error, hint, children }: FieldProps & { id: str
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & FieldProps>(function Input(
-  { label, error, hint, className, id, ...rest },
+  { label, error, hint, className, id, type, ...rest },
   ref,
 ) {
   const auto = useId();
   const inputId = id ?? auto;
+  const password = type === 'password';
+  const [shown, setShown] = useState(false);
+  const input = (
+    <input
+      ref={ref}
+      id={inputId}
+      type={password && shown ? 'text' : type}
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? `${inputId}-error` : undefined}
+      className={cn('input', password && 'pr-11', error && 'border-danger focus:border-danger focus:ring-danger/30', className)}
+      {...rest}
+    />
+  );
   return (
     <FieldShell id={inputId} label={label} error={error} hint={hint}>
-      <input
-        ref={ref}
-        id={inputId}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${inputId}-error` : undefined}
-        className={cn('input', error && 'border-danger focus:border-danger focus:ring-danger/30', className)}
-        {...rest}
-      />
+      {password ? (
+        // every password box gets an eye button to check what was typed
+        <div className="relative">
+          {input}
+          <button type="button" onClick={() => setShown(!shown)} aria-pressed={shown}
+            aria-label={shown ? 'Hide password' : 'Show password'} title={shown ? 'Hide password' : 'Show password'}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted transition hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+            {shown ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+          </button>
+        </div>
+      ) : input}
     </FieldShell>
   );
 });
