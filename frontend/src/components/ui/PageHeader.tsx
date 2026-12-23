@@ -57,8 +57,9 @@ export function PageHeader({ title, description, actions, guide }: {
                 <h1 className="min-w-0 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
                 {guide && hidden && (
                   <button type="button" onClick={() => toggle(false)} aria-label="Show how this page works"
-                          className="rounded-full p-1 text-muted transition-colors hover:bg-surface/70 hover:text-fg">
-                    <CircleHelp className="h-5 w-5" aria-hidden />
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/70 bg-surface/70 px-2.5 py-1 text-xs font-semibold text-muted shadow-sm transition-colors hover:border-brand/40 hover:text-fg">
+                    <CircleHelp className="h-4 w-4" aria-hidden />
+                    <span className="hidden sm:inline">How it works</span>
                   </button>
                 )}
               </div>

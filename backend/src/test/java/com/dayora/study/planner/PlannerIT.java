@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -169,5 +170,28 @@ class PlannerIT extends AbstractIntegrationTest {
                 "blockMinutes", 60, "breakMinutes", 15, "horizonDays", 7, "includeWeekends", true,
                 "autoReplan", true), 400);
         call(user, post("/api/planner/accept"), Map.of("ids", List.of()), 200);
+    }
+
+    @Test
+    void aBlockAddedByClickingTheWeekIsProposedAndCanBeAccepted() throws Exception {
+        String id = assignment("Report", Duration.ofDays(5), 6);
+        String start = Instant.now().plus(Duration.ofDays(2)).truncatedTo(ChronoUnit.HOURS).toString();
+        JsonNode block = call(user, post("/api/planner/blocks"), Map.of("kind", "ASSIGNMENT", "itemId", id,
+                "start", start, "minutes", 90), 201);
+        assertThat(block.get("status").asText()).isEqualTo("PROPOSED");
+        assertThat(block.get("minutes").asInt()).isEqualTo(90);
+        assertThat(block.get("reason").asText()).isEqualTo("Added by you");
+
+        // the same time again, after the deadline, or in the past is refused
+        call(user, post("/api/planner/blocks"), Map.of("kind", "ASSIGNMENT", "itemId", id, "start", start), 400);
+        call(user, post("/api/planner/blocks"), Map.of("kind", "ASSIGNMENT", "itemId", id,
+                "start", Instant.now().plus(Duration.ofDays(6)).toString()), 400);
+        call(user, post("/api/planner/blocks"), Map.of("kind", "ASSIGNMENT", "itemId", id,
+                "start", Instant.now().minus(Duration.ofHours(1)).toString()), 400);
+
+        JsonNode accepted = call(user, post("/api/planner/accept"), Map.of("ids", List.of(block.get("id").asText())), 200);
+        assertThat(accepted.get("accepted").asInt()).isEqualTo(1);
+        JsonNode view = call(user, get("/api/planner"), null, 200);
+        assertThat(blocks(view, id, "ACCEPTED")).hasSize(1);
     }
 }

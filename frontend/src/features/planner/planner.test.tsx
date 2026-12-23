@@ -3,6 +3,7 @@ import { mockFetch, renderWithProviders } from '@/test/utils';
 import { PlannerPage } from './pages/PlannerPage';
 import { PriorityList } from './components/PriorityList';
 import { SettingsCard } from './components/SettingsCard';
+import { AddBlockModal } from './components/AddBlockModal';
 import type { PlanItem, PlanView } from './api';
 
 afterEach(() => vi.restoreAllMocks());
@@ -77,5 +78,27 @@ describe('planner preferences (E24-03)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Morning/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save and re-plan' }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ windows: ['MORNING'], maxMinutesPerDay: 180 }));
+  });
+});
+
+describe('adding a study block by clicking the week (E24-04)', () => {
+  it('lists what can be studied then, and adds it to the calendar with the chosen length', () => {
+    const onAdd = vi.fn();
+    const late = item({ id: 'a2', title: 'Old essay', deadline: '2026-12-20T10:00:00Z' });
+    renderWithProviders(<AddBlockModal start={new Date('2026-12-24T10:00:00Z')} end={new Date('2026-12-24T10:30:00Z')}
+      items={[item(), late]} defaultMinutes={60} onClose={() => undefined} onAdd={onAdd} pending={false} />);
+    expect(screen.getByRole('button', { name: /Design report/ })).toHaveAttribute('aria-pressed', 'true');
+    // a deadline before the picked time cannot use it
+    expect(screen.queryByRole('button', { name: /Old essay/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: '1.5 h' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to my calendar' }));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 90, true);
+  });
+
+  it('says so when a new plan comes out the same instead of seeming to do nothing', async () => {
+    mockFetch((url) => (url.endsWith('/api/planner') || url.endsWith('/api/planner/generate') ? [200, view()] : [404, {}]));
+    renderWithProviders(<PlannerPage />, { route: '/planner' });
+    fireEvent.click(await screen.findByRole('button', { name: /Make a new plan/ }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Your plan is already the best fit');
   });
 });

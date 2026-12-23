@@ -65,7 +65,8 @@ describe('insights', () => {
   it('filters by type and severity', async () => {
     server([]);
     renderWithProviders(<InsightsPage />);
-    await userEvent.selectOptions(await screen.findByLabelText('Type'), 'BUDGET');
+    await userEvent.click(await screen.findByRole('button', { name: /Filter/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Type'), 'BUDGET');
     await userEvent.selectOptions(screen.getByLabelText('Severity'), 'CRITICAL');
     expect(await screen.findByText('Nothing matches these filters.')).toBeInTheDocument();
     const urls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));

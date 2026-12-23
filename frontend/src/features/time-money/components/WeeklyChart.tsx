@@ -11,7 +11,7 @@ export function WeeklyChart({ weeks }: { weeks: WeekPoint[] }) {
   const c = chartColors();
   const data = weeks.map((w) => ({ ...w, label: formatDate(w.weekStart, { day: 'numeric', month: 'short' }) }));
   return (
-    <ChartCard title="Busyness vs spending" subtitle="Each bar is one week (Monday to Sunday). Dashed: what the model expects." height={300}>
+    <ChartCard title="Busy weeks and what you spent" subtitle="Bars: how busy each week was (red = very busy). Red line: money spent. Dashed line: what DayOra expects." height={300}>
       <ComposedChart data={data} margin={{ left: -6, right: 4 }}>
         <CartesianGrid vertical={false} stroke={c.grid} />
         <XAxis dataKey="label" tick={{ fontSize: 11, fill: c.muted }} />

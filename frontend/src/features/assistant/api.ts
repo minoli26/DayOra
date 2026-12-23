@@ -23,5 +23,5 @@ export const TOOL_LABEL: Record<string, string> = {
 };
 
 export const SOURCE_LABEL: Record<Source, string> = {
-  AI: 'Claude', RULES: 'Built-in answer', CACHE: 'Saved answer', LIMIT: 'Built-in answer (daily AI limit reached)',
+  AI: 'Claude', RULES: 'From your data', CACHE: 'Saved answer', LIMIT: 'From your data (daily AI limit reached)',
 };

@@ -59,7 +59,7 @@ describe('smart entry', () => {
     expect(screen.getByLabelText('Amount (Rs)')).toHaveValue(450);
     expect(screen.getByLabelText('Shop / person')).toHaveValue('The Canteen');
     expect(screen.getByRole('button', { name: /Food › Lunch 82%/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Learned from 2 corrections')).toBeInTheDocument();
+    expect(screen.getByText(/learned from 2 corrections so far/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Lunch-out 11%/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));

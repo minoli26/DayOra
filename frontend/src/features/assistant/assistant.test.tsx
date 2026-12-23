@@ -48,7 +48,7 @@ describe('assistant (E27)', () => {
       }] : [404, {}];
     });
     renderWithProviders(<AssistantPage />, { route: '/assistant' });
-    expect(await screen.findByText('Built-in answers (AI not configured)')).toBeInTheDocument();
+    expect(await screen.findByText('Quick answers from your own data')).toBeInTheDocument();
     expect(confirmed).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument());

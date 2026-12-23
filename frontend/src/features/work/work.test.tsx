@@ -37,6 +37,7 @@ describe('work tasks', () => {
     expect(screen.getByText('#client')).toBeInTheDocument();
     expect(screen.getByText('Est. 1.5 h')).toBeInTheDocument();
 
+    await userEvent.click(screen.getByRole('button', { name: /More filters/ }));
     await userEvent.selectOptions(screen.getByLabelText('Status'), 'IN_PROGRESS');
     await waitFor(() => expect(fetch.mock.calls.some(([u]) => String(u).includes('status=IN_PROGRESS'))).toBe(true));
 

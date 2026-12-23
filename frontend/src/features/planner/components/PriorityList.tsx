@@ -1,5 +1,6 @@
-import { BookOpen, GraduationCap } from 'lucide-react';
-import { Badge, Card, CardHeader, EmptyState } from '@/components/ui';
+import { useState } from 'react';
+import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
+import { Badge, Button, Card, CardHeader, EmptyState } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { daysLeftText, hours, RISK_LABEL, RISK_TONE, type PlanItem } from '../api';
 
@@ -12,14 +13,16 @@ const PARTS = [
 
 /** E24-01 every item with its priority score, the parts of the score and how much of its work is planned. */
 export function PriorityList({ items }: { items: PlanItem[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, 5);
   return (
     <Card>
-      <CardHeader title="What comes first" subtitle="Priority = 40% urgency + 25% grade weight + 20% work left + 15% difficulty" />
+      <CardHeader title="What comes first" subtitle="Most important first: closer deadlines, bigger grades and more work left go to the top." />
       {items.length === 0 ? (
         <EmptyState icon={<GraduationCap className="h-6 w-6" />} title="Nothing to plan" description="Add assignments or exams with due dates and DayOra plans the study time for you." />
       ) : (
         <ol className="space-y-3">
-          {items.map((i, n) => {
+          {shown.map((i, n) => {
             const planned = i.acceptedMinutes + i.proposedMinutes;
             const share = i.remainingMinutes === 0 ? 100 : Math.min(100, Math.round((planned / i.remainingMinutes) * 100));
             return (
@@ -42,7 +45,11 @@ export function PriorityList({ items }: { items: PlanItem[] }) {
                   </div>
                   <Badge tone={RISK_TONE[i.risk.level]}>{RISK_LABEL[i.risk.level]}</Badge>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4" aria-label="Parts of the priority score">
+                <details className="group mt-2">
+                  <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />Why this score
+                  </summary>
+                <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4" aria-label="Parts of the priority score">
                   {PARTS.map((p) => (
                     <div key={p.key}>
                       <div className="flex justify-between text-[11px] text-muted"><span>{p.label}</span><span className="font-semibold text-fg">{Math.round(i.priority[p.key] * 100)}%</span></div>
@@ -50,6 +57,8 @@ export function PriorityList({ items }: { items: PlanItem[] }) {
                     </div>
                   ))}
                 </div>
+                <p className="mt-1.5 text-[11px] text-muted">Score = 40% urgency + 25% grade weight + 20% work left + 15% difficulty.</p>
+                </details>
                 <div className="mt-3">
                   <div className="flex justify-between text-xs"><span className="text-muted">Planned</span><span className="font-semibold">{hours(planned)} of {hours(i.remainingMinutes)}</span></div>
                   <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-border/60" role="progressbar" aria-valuenow={share} aria-valuemin={0} aria-valuemax={100} aria-label={`${i.title} planned`}>
@@ -62,6 +71,11 @@ export function PriorityList({ items }: { items: PlanItem[] }) {
             );
           })}
         </ol>
+      )}
+      {items.length > 5 && (
+        <Button variant="ghost" size="sm" className="mt-3 w-full" onClick={() => setAll((a) => !a)}>
+          {all ? 'Show fewer' : `Show all ${items.length}`}
+        </Button>
       )}
     </Card>
   );

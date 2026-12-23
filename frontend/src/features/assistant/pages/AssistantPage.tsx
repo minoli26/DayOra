@@ -55,7 +55,7 @@ export function AssistantPage() {
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/15"><Bot className="h-5 w-5" aria-hidden /></div>
                 <div>
                   <p className="font-semibold leading-tight">DayOra assistant</p>
-                  <p className="text-xs text-white/80">{data.usage.aiEnabled ? `${data.usage.used} of ${data.usage.limit} AI answers used today` : 'Built-in answers (AI not configured)'}</p>
+                  <p className="text-xs text-white/80">{data.usage.aiEnabled ? `${data.usage.used} of ${data.usage.limit} AI answers used today` : 'Quick answers from your own data'}</p>
                 </div>
               </div>
               {data.messages.length > 0 && (
