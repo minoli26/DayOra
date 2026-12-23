@@ -2,6 +2,7 @@ package com.dayora.study.planner.service;
 
 import com.dayora.calendar.event.CalendarChangedEvent;
 import com.dayora.common.event.EntityChangedEvent;
+import com.dayora.common.exception.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -81,6 +82,8 @@ public class ReplanTriggers {
             if (planner.usesPlanner(userId)) {
                 planner.replan(userId, reason);
             }
+        } catch (NotFoundException ex) {
+            log.debug("Re-plan for {} skipped: the account was deleted", userId);
         } catch (RuntimeException ex) {
             log.warn("Re-plan for {} failed: {}", userId, ex.getMessage());
         }

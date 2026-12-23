@@ -597,9 +597,17 @@ public class PlannerService {
         return dto(b, academic.moduleRefs(userId));
     }
 
-    /** One plan change per user at a time: an event-driven re-plan waits for a manual one and then sees its result. */
+    /**
+     * One plan change per user at a time: an event-driven re-plan waits for a manual one and then sees its result.
+     * The user's row is then held with a key-share lock before any block is touched, so a background re-plan and an
+     * account deletion run one after the other instead of deadlocking on study_plan_blocks: if the account is being
+     * deleted the re-plan waits for it and then stops, and a deletion waits for a running re-plan to finish.
+     */
     private void lock(UUID userId) {
         jdbc.query("select pg_advisory_xact_lock(hashtext(?))", rs -> null, "planner:" + userId);
+        if (jdbc.queryForList("select 1 from users where id = ? for key share", userId).isEmpty()) {
+            throw new NotFoundException("Account");
+        }
     }
 
     private PlanBlock block(UUID userId, UUID id) {
