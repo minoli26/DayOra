@@ -213,6 +213,39 @@ public class FlashcardService {
         return toDto(c);
     }
 
+    /** E13-04 decks with cards due today or earlier, most due first. */
+    public record DueDeck(UUID deckId, String name, UUID moduleId, int due) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<DueDeck> dueDecks(UUID userId) {
+        LocalDate today = clock.today();
+        List<Deck> all = decks.findByUserIdOrderByNameAsc(userId);
+        Map<UUID, List<Flashcard>> byDeck = cards.findByDeckIdIn(all.stream().map(Deck::getId).toList()).stream()
+                .collect(java.util.stream.Collectors.groupingBy(Flashcard::getDeckId));
+        return all.stream().map(d -> new DueDeck(d.getId(), d.getName(), d.getModuleId(),
+                        (int) byDeck.getOrDefault(d.getId(), List.of()).stream()
+                                .filter(c -> !c.getDueDate().isAfter(today)).count()))
+                .filter(d -> d.due() > 0)
+                .sorted(java.util.Comparator.comparingInt(DueDeck::due).reversed()).toList();
+    }
+
+    /** E13-04 cards falling due on each of the next days (today includes overdue cards). */
+    @Transactional(readOnly = true)
+    public Map<LocalDate, Integer> dueForecast(UUID userId, int days) {
+        LocalDate today = clock.today();
+        Map<LocalDate, Integer> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < days; i++) {
+            out.put(today.plusDays(i), 0);
+        }
+        List<UUID> deckIds = decks.findByUserIdOrderByNameAsc(userId).stream().map(Deck::getId).toList();
+        for (Flashcard c : cards.findByDeckIdIn(deckIds)) {
+            LocalDate day = c.getDueDate().isBefore(today) ? today : c.getDueDate();
+            out.computeIfPresent(day, (k, v) -> v + 1);
+        }
+        return out;
+    }
+
     @Transactional(readOnly = true)
     public DueCount dueCount(UUID userId) {
         return new DueCount(cards.countByUserIdAndDueDateLessThanEqual(userId, clock.today()));

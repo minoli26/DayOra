@@ -28,7 +28,7 @@ public class LectureMaterial extends UserOwnedEntity {
     @Column(nullable = false)
     private Kind kind;
 
-    @Column(name = "file_key", nullable = false, updatable = false)
+    @Column(name = "file_key", nullable = false)
     private String fileKey;
 
     @Column(name = "file_name", nullable = false)
