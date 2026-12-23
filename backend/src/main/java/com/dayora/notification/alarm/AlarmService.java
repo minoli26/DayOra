@@ -101,7 +101,7 @@ public class AlarmService {
         int rung = 0;
         for (UUID id : alarms.dueIds(clock.now())) {
             try {
-                if (Boolean.TRUE.equals(tx.execute(t -> alarms.findById(id).map(this::ring).orElse(false)))) {
+                if (Boolean.TRUE.equals(tx.execute(t -> alarms.lockById(id).map(this::ring).orElse(false)))) {
                     rung++;
                 }
             } catch (RuntimeException e) {
