@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +24,8 @@ import java.util.UUID;
 
 /**
  * Lecture materials per module (E12-01): the browser uploads the file straight to S3 with a presigned URL, then
- * registers it here. Text extraction and quizzes from these files come in Sprint 4 (E12-02+).
+ * registers it here. Every new or replaced file publishes a {@link MaterialStoredEvent}, so text extraction and
+ * indexing (E12-02, E12-03) run in the background after the upload.
  */
 @Service
 public class MaterialService {
@@ -33,11 +35,27 @@ public class MaterialService {
     private final LectureMaterialRepository materials;
     private final StorageService storage;
     private final AcademicService academic;
+    private final ApplicationEventPublisher events;
 
-    public MaterialService(LectureMaterialRepository materials, StorageService storage, AcademicService academic) {
+    public MaterialService(LectureMaterialRepository materials, StorageService storage, AcademicService academic,
+                           ApplicationEventPublisher events) {
         this.materials = materials;
         this.storage = storage;
         this.academic = academic;
+        this.events = events;
+    }
+
+    /** Published after a file is added or replaced; listeners run after the transaction commits (E12-02). */
+    public record MaterialStoredEvent(UUID userId, UUID materialId) {
+    }
+
+    /** What text extraction needs to know about a file (E12-02). */
+    public record MaterialSource(UUID id, UUID moduleId, String title, LectureMaterial.Kind kind, String fileKey,
+                                 String fileName, String contentType, long sizeBytes, String notes) {
+    }
+
+    public record ReplaceRequest(@NotBlank @Size(max = 500) String key, @NotBlank @Size(max = 255) String fileName,
+                                 @NotBlank String contentType, @Positive long size) {
     }
 
     public record UploadRequest(@NotBlank @Size(max = 255) String fileName, @NotBlank String contentType,
@@ -74,6 +92,12 @@ public class MaterialService {
 
     @Transactional
     public MaterialDto create(UUID userId, UUID moduleId, CreateRequest req) {
+        return create(userId, moduleId, req, true);
+    }
+
+    /** {@code indexInBackground} false: the caller indexes the file itself (demo seed, which then exits). */
+    @Transactional
+    public MaterialDto create(UUID userId, UUID moduleId, CreateRequest req, boolean indexInBackground) {
         ModuleRef m = academic.requireModule(userId, moduleId);
         LectureMaterial.Kind kind = requireType(req.contentType());
         if (req.size() > MaterialTypes.MAX_BYTES) {
@@ -98,7 +122,52 @@ public class MaterialService {
         lm.setWeekNo(req.weekNo() == null ? null : req.weekNo().shortValue());
         lm.setNotes(blankToNull(req.notes()));
         materials.save(lm);
+        if (indexInBackground) {
+            events.publishEvent(new MaterialStoredEvent(userId, lm.getId()));
+        }
         return toDto(lm, m);
+    }
+
+    /** E12-03 replace the file of a material; its old text chunks are rebuilt from the new file. */
+    @Transactional
+    public MaterialDto replaceFile(UUID userId, UUID id, ReplaceRequest req) {
+        LectureMaterial lm = get(userId, id);
+        LectureMaterial.Kind kind = requireType(req.contentType());
+        if (req.size() > MaterialTypes.MAX_BYTES) {
+            throw new BadRequestException("FILE_TOO_LARGE", "Lecture materials can be at most 25 MB");
+        }
+        storage.requireOwned(userId, req.key());
+        if (!req.key().contains("/" + FOLDER + "/")) {
+            throw new BadRequestException("INVALID_KEY", "Upload the file with the materials upload URL first");
+        }
+        if (materials.existsByFileKey(req.key())) {
+            throw new ConflictException("ALREADY_ADDED", "This file is already in your materials");
+        }
+        String oldKey = lm.getFileKey();
+        lm.setKind(kind);
+        lm.setFileKey(req.key());
+        lm.setFileName(req.fileName().trim());
+        lm.setContentType(req.contentType().toLowerCase());
+        lm.setSizeBytes(req.size());
+        materials.save(lm);
+        storage.delete(userId, oldKey);
+        events.publishEvent(new MaterialStoredEvent(userId, lm.getId()));
+        return toDto(lm, academic.moduleRefs(userId).get(lm.getModuleId()));
+    }
+
+    @Transactional(readOnly = true)
+    public MaterialSource source(UUID userId, UUID id) {
+        LectureMaterial lm = get(userId, id);
+        return new MaterialSource(lm.getId(), lm.getModuleId(), lm.getTitle(), lm.getKind(), lm.getFileKey(),
+                lm.getFileName(), lm.getContentType(), lm.getSizeBytes(), lm.getNotes());
+    }
+
+    /** Ids of every material the user has, optionally for one module. */
+    @Transactional(readOnly = true)
+    public List<UUID> ids(UUID userId, UUID moduleId) {
+        List<LectureMaterial> list = moduleId == null ? materials.findByUserIdOrderByCreatedAtDesc(userId)
+                : materials.findByUserIdAndModuleIdOrderByWeekNoAscCreatedAtDesc(userId, moduleId);
+        return list.stream().map(LectureMaterial::getId).toList();
     }
 
     @Transactional(readOnly = true)

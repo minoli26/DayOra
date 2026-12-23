@@ -13,7 +13,9 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -85,6 +87,28 @@ public class StorageService {
         return presigner.presignGetObject(GetObjectPresignRequest.builder()
                 .signatureDuration(Duration.ofMinutes(props.presignMinutes())).getObjectRequest(get).build())
                 .url().toString();
+    }
+
+    /**
+     * Reads a stored file on the server, e.g. a lecture PDF for text extraction (E12-02). Files over {@code maxBytes}
+     * are refused before they are read into memory.
+     */
+    public byte[] read(UUID userId, String key, long maxBytes) {
+        requireOwned(userId, key);
+        var head = s3.headObject(HeadObjectRequest.builder().bucket(props.bucket()).key(key).build());
+        if (head.contentLength() != null && head.contentLength() > maxBytes) {
+            throw new BadRequestException("FILE_TOO_LARGE", "The file is too large to read");
+        }
+        return s3.getObjectAsBytes(GetObjectRequest.builder().bucket(props.bucket()).key(key).build()).asByteArray();
+    }
+
+    /** Stores a file the server made itself (the demo lecture PDF, E00-11 + E12). Returns its key. */
+    public String store(UUID userId, String folder, String fileName, String contentType, byte[] bytes) {
+        validate(folder, contentType, bytes.length, java.util.List.of(contentType), Math.max(1, bytes.length));
+        String key = userPrefix(userId) + folder + "/" + UUID.randomUUID() + "-" + sanitize(fileName);
+        s3.putObject(PutObjectRequest.builder().bucket(props.bucket()).key(key).contentType(contentType)
+                .contentLength((long) bytes.length).build(), RequestBody.fromBytes(bytes));
+        return key;
     }
 
     public void delete(UUID userId, String key) {
