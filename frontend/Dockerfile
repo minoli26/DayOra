@@ -11,7 +11,9 @@ RUN npm run build
 # ---- Runtime stage: static files + reverse proxy for /api ----
 FROM nginx:1.27-alpine
 # The nginx image fills in the two variables at start; nginx's own $variables stay untouched
-ENV NGINX_ENVSUBST_FILTER=^(STORAGE_ORIGIN|TRUSTED_PROXY)$ STORAGE_ORIGIN="" TRUSTED_PROXY=127.0.0.1
+# BACKEND_ORIGIN: the backend container (Docker Compose), or 127.0.0.1:8080 when both run in one AWS ECS task (E00)
+ENV NGINX_ENVSUBST_FILTER=^(STORAGE_ORIGIN|TRUSTED_PROXY|BACKEND_ORIGIN)$ STORAGE_ORIGIN="" TRUSTED_PROXY=127.0.0.1 \
+    BACKEND_ORIGIN=http://backend:8080
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

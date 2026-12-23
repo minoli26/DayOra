@@ -4,6 +4,8 @@ import com.dayora.common.config.DayoraProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -45,7 +47,14 @@ public class StorageConfig {
         return builder.build();
     }
 
-    private static StaticCredentialsProvider credentials(DayoraProperties.Storage s) {
+    /**
+     * Access keys for MinIO / SeaweedFS in development. On AWS leave them empty: the ECS task role is used through the
+     * default credentials chain, so no long-lived key is stored anywhere (E00).
+     */
+    private static AwsCredentialsProvider credentials(DayoraProperties.Storage s) {
+        if (s.accessKey() == null || s.accessKey().isBlank()) {
+            return DefaultCredentialsProvider.builder().build();
+        }
         return StaticCredentialsProvider.create(AwsBasicCredentials.create(s.accessKey(), s.secretKey()));
     }
 }
