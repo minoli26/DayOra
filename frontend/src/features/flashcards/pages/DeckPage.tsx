@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ImagePlus, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ImagePlus, Pencil, Play, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorBanner, Modal, PageHeader, Spinner, Textarea } from '@/components/ui';
 import { uploadToPresignedUrl } from '@/lib/api';
 import { formatDate, isoDate } from '@/lib/format';
 import { flashcardApi, intervalLabel, type Flashcard } from '../api';
 import { DeckModal } from '../components/DeckModal';
+import { GenerateCardsModal } from '../components/GenerateCardsModal';
 
 /** E13-01: the cards of one deck - add, edit, delete, attach an image. */
 export function DeckPage() {
@@ -17,6 +18,7 @@ export function DeckPage() {
   const cards = useQuery({ queryKey: ['flashcards', 'cards', id], queryFn: () => flashcardApi.cards(id) });
   const [editing, setEditing] = useState<{ card?: Flashcard } | null>(null);
   const [editDeck, setEditDeck] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [deleting, setDeleting] = useState<Flashcard | null>(null);
   const [imageFor, setImageFor] = useState<Flashcard | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -43,11 +45,14 @@ export function DeckPage() {
                   actions={<>
                     <Button variant="secondary" icon={<Pencil className="h-4 w-4" />} onClick={() => setEditDeck(true)}>Edit deck</Button>
                     <Button variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({})}>Add card</Button>
+                    <Button variant="secondary" icon={<Sparkles className="h-4 w-4" />} onClick={() => setGenerating(true)}>From my notes</Button>
                     <Button icon={<Play className="h-4 w-4" />} disabled={!d.dueCards} onClick={() => navigate(`/flashcards/${id}/review`)}>Review {d.dueCards}</Button>
                   </>} />
+      <GenerateCardsModal deck={d} open={generating} onClose={() => setGenerating(false)} />
       <ErrorBanner error={cards.error ?? image.error ?? remove.error} />
       {cards.isLoading ? <Spinner /> : (cards.data ?? []).length === 0 ? (
-        <EmptyState title="No cards yet" description="Write a question on the front and the answer on the back." action={<Button onClick={() => setEditing({})}>Add the first card</Button>} />
+        <EmptyState title="No cards yet" description="Write a question on the front and the answer on the back, or let DayOra suggest cards from your lecture notes."
+                    action={<div className="flex flex-wrap justify-center gap-2"><Button onClick={() => setEditing({})}>Add the first card</Button><Button variant="secondary" icon={<Sparkles className="h-4 w-4" />} onClick={() => setGenerating(true)}>From my notes</Button></div>} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {cards.data!.map((c) => (

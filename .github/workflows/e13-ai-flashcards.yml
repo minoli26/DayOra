@@ -1,0 +1,19 @@
+name: E13 AI Flashcards
+
+on:
+  push:
+    branches: [feature/E13-ai-flashcards]
+  pull_request:
+    paths:
+      - backend/src/main/java/com/dayora/study/flashcard/**
+      - backend/src/test/java/com/dayora/study/flashcard/**
+      - frontend/src/features/flashcards/**
+  workflow_dispatch:
+
+jobs:
+  tests:
+    uses: ./.github/workflows/epic-tests.yml
+    with:
+      epic: E13
+      backend-package: com/dayora/study/flashcard
+      frontend-path: src/features/flashcards

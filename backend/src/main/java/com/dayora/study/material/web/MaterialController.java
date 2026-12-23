@@ -6,6 +6,7 @@ import com.dayora.study.material.service.MaterialService;
 import com.dayora.study.material.service.MaterialService.CreateRequest;
 import com.dayora.study.material.service.MaterialService.LinkDto;
 import com.dayora.study.material.service.MaterialService.MaterialDto;
+import com.dayora.study.material.service.MaterialService.ReplaceRequest;
 import com.dayora.study.material.service.MaterialService.UpdateRequest;
 import com.dayora.study.material.service.MaterialService.UploadRequest;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -55,6 +56,12 @@ public class MaterialController {
     @PutMapping("/materials/{id}")
     public MaterialDto update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest req) {
         return materials.update(CurrentUser.id(), id, req);
+    }
+
+    /** E12-03 swap the file (upload it with the upload URL first); the material is re-indexed. */
+    @PutMapping("/materials/{id}/file")
+    public MaterialDto replaceFile(@PathVariable UUID id, @Valid @RequestBody ReplaceRequest req) {
+        return materials.replaceFile(CurrentUser.id(), id, req);
     }
 
     @GetMapping("/materials/{id}/link")
