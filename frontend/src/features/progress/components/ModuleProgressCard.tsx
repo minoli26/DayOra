@@ -12,7 +12,7 @@ export function ModuleProgressCard({ p }: { p: ModuleProgress }) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold" style={{ color: p.module.color }}>{p.module.code} - {p.credits} credits</p>
-          <h3 className="truncate font-semibold">{p.module.name}</h3>
+          <h3 className="font-semibold leading-snug" title={p.module.name}>{p.module.name}</h3>
         </div>
         {p.result ? <Badge tone="success">Final {p.result.letter}</Badge> : p.currentLetter && <Badge tone="brand">On track for {p.currentLetter}</Badge>}
       </div>

@@ -108,23 +108,25 @@ export function MaterialsView({ moduleId }: { moduleId?: string }) {
           {[...byWeek.entries()].map(([week, list]) => (
             <section key={week}>
               <h3 className="mb-2 text-sm font-semibold text-muted">{week}</h3>
-              <ul className="grid gap-3 md:grid-cols-2">
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {list.map((m) => {
                   const Icon = ICON[m.kind];
                   return (
                     <li key={m.id}>
-                      <Card className="flex items-center gap-3 p-4">
+                      <Card className="flex h-full flex-col gap-3 p-4">
+                        <div className="flex items-start gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `${m.module?.color ?? '#64748b'}22`, color: m.module?.color }}>
                           <Icon className="h-5 w-5" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium" title={m.title}>{m.title}</p>
-                          <p className="truncate text-xs text-muted">{!moduleId && `${m.module?.code} - `}{fileSize(m.sizeBytes)} - {formatDate(m.uploadedAt)}</p>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            <Badge>{KIND_LABEL[m.kind]}</Badge>
-                            <IndexBadge info={indexById.get(m.id)} />
-                          </div>
+                          <p className="line-clamp-2 break-words font-medium leading-snug" title={m.title}>{m.title}</p>
+                          <p className="mt-0.5 truncate text-xs text-muted">{!moduleId && `${m.module?.code} - `}{fileSize(m.sizeBytes)} - {formatDate(m.uploadedAt)}</p>
                         </div>
+                        </div>
+                        <div className="mt-auto flex flex-wrap items-center gap-1.5">
+                          <Badge>{KIND_LABEL[m.kind]}</Badge>
+                          <IndexBadge info={indexById.get(m.id)} />
+                          <span className="ml-auto flex items-center">
                         {['NONE', 'FAILED', 'EMPTY'].includes(indexById.get(m.id)?.status ?? 'NONE') && !indexes.isLoading && (
                           <Button size="icon" variant="ghost" aria-label={`Read text of ${m.title}`} title="Read the text again"
                                   loading={reindex.isPending && reindex.variables?.id === m.id} onClick={() => reindex.mutate(m)}><RefreshCw className="h-4 w-4" /></Button>
@@ -134,6 +136,8 @@ export function MaterialsView({ moduleId }: { moduleId?: string }) {
                         {m.previewable && <Button size="icon" variant="ghost" aria-label={`Preview ${m.title}`} onClick={() => open.mutate({ m, download: false })}><Eye className="h-4 w-4" /></Button>}
                         <Button size="icon" variant="ghost" aria-label={`Download ${m.title}`} onClick={() => open.mutate({ m, download: true })}><Download className="h-4 w-4" /></Button>
                         <Button size="icon" variant="ghost" aria-label={`Delete ${m.title}`} onClick={() => setDeleting(m)}><Trash2 className="h-4 w-4" /></Button>
+                          </span>
+                        </div>
                       </Card>
                     </li>
                   );

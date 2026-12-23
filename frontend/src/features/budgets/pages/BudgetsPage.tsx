@@ -47,16 +47,27 @@ export function BudgetsPage() {
 
       {suggestions.length > 0 && (
         <Card className="mt-6">
-          <CardHeader title="Suggested realistic budgets" subtitle="Based on your last 3 months, with the trend taken into account."
+          <CardHeader title="Suggested realistic budgets" subtitle="Limits you can actually keep, from what you spent in the last 3 months. Press Use this to start one."
                       icon={<Lightbulb className="h-5 w-5" />} />
           <div className="divide-y divide-border">
             {suggestions.slice(0, 6).map((s) => (
               <div key={s.categoryId ?? 'overall'} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
                 <div className="flex flex-1 items-start gap-3">
                   <CategoryIcon name={s.categoryIcon} color={s.categoryColor} />
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-medium">{s.categoryName}: {formatLKR(s.suggestedMonthly, { whole: true })} / month</p>
-                    <p className="text-xs text-muted">{s.explanation}</p>
+                    <p className="text-xs text-muted">
+                      You usually spend about {formatLKR(s.average, { whole: true })} a month
+                      {Math.abs(s.trendPerMonth) >= 50 && (
+                        <span className={s.trendPerMonth > 0 ? 'text-warning' : 'text-success'}>
+                          {' '}· {s.trendPerMonth > 0 ? 'going up' : 'going down'} by {formatLKR(Math.abs(s.trendPerMonth), { whole: true })} a month
+                        </span>
+                      )}
+                    </p>
+                    <details className="mt-1 text-xs text-muted">
+                      <summary className="cursor-pointer select-none hover:text-fg">How we got this</summary>
+                      <p className="mt-1">{s.explanation}</p>
+                    </details>
                   </div>
                 </div>
                 <Button variant="secondary" size="sm" onClick={() => setDraft(newDraft(s))}>Use this</Button>

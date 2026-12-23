@@ -4,7 +4,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { mockFetch, renderWithProviders } from '@/test/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { Alarm, AppNotification, NotificationPreferences } from './api';
-import { applyLiveUpdate, dueAt, repeatLabel, untilLabel } from './utils';
+import { applyLiveUpdate, dueAt, foldBudgetAlerts, repeatLabel, untilLabel } from './utils';
 import { keyBytes } from './push';
 import { AlarmRinger } from './components/AlarmRinger';
 import { ItemReminders } from './components/ItemReminders';
@@ -123,5 +123,24 @@ describe('alarms', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(spy.mock.calls.some(([u]) => String(u).includes('/api/alarms/a1/snooze'))).toBe(true);
     act(() => useAuthStore.setState({ accessToken: null }));
+  });
+});
+
+describe('foldBudgetAlerts', () => {
+  const n = (id: string, type: string, title: string): AppNotification => ({
+    id, type, title, severity: 'WARNING', message: '', link: null, read: false, createdAt: '2026-12-23T10:00:00Z', sourceType: null, sourceId: null,
+  });
+
+  it('keeps the newest alert per budget and folds the older ones under it', () => {
+    const entries = foldBudgetAlerts([
+      n('1', 'INSIGHT', 'Busy week ahead'),
+      n('2', 'BUDGET_ALERT', 'Food budget exceeded'),
+      n('3', 'BUDGET_ALERT', 'Food budget 80% used'),
+      n('4', 'BUDGET_ALERT', 'Transport budget 50% used'),
+      n('5', 'BUDGET_ALERT', 'Food budget 50% used'),
+    ]);
+    expect(entries.map((e) => e.n.id)).toEqual(['1', '2', '4']);
+    expect(entries[1].older.map((o) => o.id)).toEqual(['3', '5']);
+    expect(entries[2].older).toEqual([]);
   });
 });

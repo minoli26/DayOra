@@ -67,14 +67,13 @@ export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const CATEGORY_LABEL: Record<WorkloadCategory, string> = { CLASSES: 'Classes', STUDY: 'Study', WORK: 'Work', PERSONAL: 'Personal' };
 export const CATEGORIES: WorkloadCategory[] = ['CLASSES', 'STUDY', 'WORK', 'PERSONAL'];
 
-/** Theme-aware colours for the four life areas, read from the CSS variables. */
+/**
+ * Colours for the four kinds of time, matched to the sidebar areas so they read the same everywhere:
+ * classes violet (Study), study sessions sky, work amber (Work), personal pink (Personal).
+ * Four clearly different hues, readable on light and dark backgrounds.
+ */
 export function categoryColors(): Record<WorkloadCategory, string> {
-  const css = getComputedStyle(document.documentElement);
-  const rgb = (name: string, fallback: string) => {
-    const v = css.getPropertyValue(name).trim();
-    return v ? `rgb(${v.split(' ').join(',')})` : fallback;
-  };
-  return { CLASSES: rgb('--brand-2', '#4f46e5'), STUDY: rgb('--brand', '#0d9488'), WORK: rgb('--warning', '#d97706'), PERSONAL: rgb('--accent', '#7c3aed') };
+  return { CLASSES: '#7c3aed', STUDY: '#0ea5e9', WORK: '#f59e0b', PERSONAL: '#ec4899' };
 }
 
 export const hoursText = (m: number) => {

@@ -4,8 +4,8 @@ import { mockFetch, renderWithProviders } from '@/test/utils';
 import { modules } from '@/app/registry';
 import { DashboardPage } from '@/pages/DashboardPage';
 import type { CalendarItem } from '@/features/calendar/api';
-import type { TimelineItem, Today } from './api';
-import { progressOf, timeLeft, timelineStates } from './utils';
+import type { Priority, TimelineItem, Today, UpcomingItem } from './api';
+import { dayFacts, progressOf, timeLeft, timelineStates } from './utils';
 import { TimelineWidget } from './widgets/TimelineWidget';
 import { PrioritiesWidget } from './widgets/PrioritiesWidget';
 import { UpcomingWidget } from './widgets/UpcomingWidget';
@@ -118,5 +118,29 @@ describe('smart cards', () => {
     expect(screen.queryByRole('heading', { name: 'Upcoming payments' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'For you' })).not.toBeInTheDocument();
     expect(modules.some((m) => m.id === 'today')).toBe(true);
+  });
+});
+
+describe('the Today greeting', () => {
+  it('sums up the day: what is next, progress, the top priority and what is due', () => {
+    const at = (h: number) => `2026-12-24T${String(h).padStart(2, '0')}:00:00`;
+    const item = (title: string, start: number, end: number) =>
+      ({ id: title, title, start: at(start), end: at(end), allDay: false } as unknown as TimelineItem['item']);
+    const facts = dayFacts({
+      date: '2026-12-24',
+      timeline: [
+        { item: item('Breakfast', 7, 8), done: true, completable: true, timer: false },
+        { item: item('Lecture', 10, 12), done: false, completable: false, timer: false },
+      ],
+      priorities: [{ item: { title: 'Send invoice' } as Priority['item'], score: 90, pinned: false, overdue: true, reason: 'due' }],
+      upcoming: { days: 7, totalToPay: 0, items: [{ overdue: true } as UpcomingItem, { overdue: false } as UpcomingItem] },
+      smart: [],
+    }, new Date(at(9)).getTime());
+    expect(facts.sentence).toBe('1 of 2 things still to do today, next is Lecture. 1 thing is overdue.');
+    expect(facts.next).toBe('Lecture');
+    expect(facts.done).toBe(1);
+    expect(facts.top).toBe('Send invoice');
+    expect(facts.topWhy).toBe('overdue');
+    expect(facts.dueSoon).toBe(1);
   });
 });

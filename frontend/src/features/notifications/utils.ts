@@ -81,3 +81,27 @@ const REFRESH: Record<string, string[]> = {
 export function applyLiveUpdate(qc: QueryClient, type: string) {
   (REFRESH[type] ?? []).forEach((key) => void qc.invalidateQueries({ queryKey: [key] }));
 }
+
+/** One line in the inbox: the newest alert, plus older alerts about the same budget folded under it. */
+export interface InboxEntry {
+  n: AppNotification;
+  older: AppNotification[];
+}
+
+/**
+ * A budget sends up to three alerts (50%, 80%, over). The inbox shows only the newest one per budget, so
+ * "Food budget exceeded" is one line instead of three. The list arrives newest first.
+ */
+export function foldBudgetAlerts(items: AppNotification[]): InboxEntry[] {
+  const out: InboxEntry[] = [];
+  const byBudget = new Map<string, InboxEntry>();
+  for (const n of items) {
+    const budget = n.type === 'BUDGET_ALERT' ? /^(.+?) budget\b/i.exec(n.title)?.[1] : undefined;
+    const seen = budget ? byBudget.get(budget) : undefined;
+    if (seen) { seen.older.push(n); continue; }
+    const entry = { n, older: [] };
+    if (budget) byBudget.set(budget, entry);
+    out.push(entry);
+  }
+  return out;
+}

@@ -80,7 +80,7 @@ export function PersonalTasksPage() {
       <PageHeader title="Personal to-dos" description="Errands, bills and life admin, with reminders so nothing slips."
                   actions={<Button icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({})}>New to-do</Button>} />
       {s && (
-        <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatCard label="Pending" value={s.pending} icon={<Circle className="h-5 w-5" />} />
           <StatCard label="Overdue" value={s.overdue} tone={s.overdue > 0 ? 'danger' : 'default'} />
           <StatCard label="Done this week" value={s.doneThisWeek} icon={<CheckCircle2 className="h-5 w-5" />} tone="success" />

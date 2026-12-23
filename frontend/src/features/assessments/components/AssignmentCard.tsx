@@ -27,7 +27,7 @@ export function AssignmentCard({ assignment: a, onEdit, onGrade }: { assignment:
   return (
     <Card className="border-l-4" style={{ borderLeftColor: a.module?.color ?? '#64748b' }}>
       <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <p className="text-xs font-semibold" style={{ color: a.module?.color }}>{a.module?.code}</p>
           <h3 className="font-semibold leading-snug">{a.title}</h3>
           <p className="mt-1 text-xs text-muted">Due {formatDate(a.dueAt, { weekday: 'short', day: 'numeric', month: 'short' })} {formatTime(a.dueAt)} - {a.weight}% of module{a.effortHours ? ` - ~${a.effortHours} h` : ''} - difficulty {a.difficulty}/5</p>
