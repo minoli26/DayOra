@@ -5,7 +5,7 @@ import { MaterialsView } from '../components/MaterialsView';
 export function MaterialsPage() {
   return (
     <div>
-      <PageHeader title="Lecture materials" description="Keep slides, notes and handouts organised by module and week. Searching and quizzes from these files arrive in Sprint 4." />
+      <PageHeader title="Lecture materials" description="Keep slides, notes and handouts organised by module and week. DayOra reads the text of each file, so you can make quizzes and ask questions about your notes." />
       <MaterialsView />
     </div>
   );
