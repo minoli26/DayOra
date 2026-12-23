@@ -1,0 +1,104 @@
+# E00 cloud deployment to AWS (ECS Fargate + RDS PostgreSQL/pgvector + ElastiCache + S3), see deploy/aws/README.md.
+# The checks run on every change to the deployment files. The deploy job runs on main (or by hand) only when the
+# repository variable AWS_DEPLOY_ROLE_ARN is set: GitHub signs in with OIDC, so no AWS keys are stored in GitHub.
+name: E00 Cloud Deployment
+
+on:
+  push:
+    branches: [main, feature/E00-cloud-deployment]
+  pull_request:
+    paths:
+      - deploy/**
+      - backend/Dockerfile
+      - frontend/Dockerfile
+      - frontend/nginx.conf
+      - backend/src/main/java/com/dayora/common/storage/**
+      - .github/workflows/e00-cloud-deployment.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: E00 templates and images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lint the CloudFormation templates
+        run: |
+          pip install --quiet "cfn-lint>=1,<2"
+          cfn-lint --regions ap-south-1 -- deploy/aws/bootstrap.yml deploy/aws/app.yml deploy/rds-postgres.yml
+      - name: Frontend image works with the ECS settings
+        run: |
+          docker build -t dayora-frontend:check frontend
+          docker run --rm -e BACKEND_ORIGIN=http://127.0.0.1:8080 -e TRUSTED_PROXY=172.31.0.0/16 \
+            -e STORAGE_ORIGIN=https://bucket.s3.ap-south-1.amazonaws.com dayora-frontend:check \
+            sh -c '/docker-entrypoint.d/20-envsubst-on-templates.sh && nginx -t && grep -c "127.0.0.1:8080" /etc/nginx/conf.d/default.conf'
+      - name: Backend image builds
+        run: docker build -t dayora-backend:check backend
+
+  deploy:
+    name: E00 deploy to AWS
+    needs: validate
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      STACK: ${{ vars.AWS_APP_STACK || 'dayora-app' }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push the images
+        run: |
+          for app in backend frontend; do
+            image="${{ steps.ecr.outputs.registry }}/dayora-$app:$TAG"
+            docker build -t "$image" "$app"
+            docker push "$image"
+          done
+      - name: Deploy the stack (Flyway migrates the database when the backend starts)
+        run: |
+          aws cloudformation deploy \
+            --stack-name "$STACK" \
+            --template-file deploy/aws/app.yml \
+            --role-arn "${{ vars.AWS_CFN_ROLE_ARN }}" \
+            --capabilities CAPABILITY_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              VpcId=${{ vars.AWS_VPC_ID }} \
+              VpcCidr=${{ vars.AWS_VPC_CIDR || '172.31.0.0/16' }} \
+              PublicSubnetIds=${{ vars.AWS_PUBLIC_SUBNET_IDS }} \
+              AppSubnetIds=${{ vars.AWS_APP_SUBNET_IDS || vars.AWS_PUBLIC_SUBNET_IDS }} \
+              AppSecurityGroupId=${{ vars.AWS_APP_SECURITY_GROUP_ID }} \
+              BackendImage=${{ steps.ecr.outputs.registry }}/dayora-backend:$TAG \
+              FrontendImage=${{ steps.ecr.outputs.registry }}/dayora-frontend:$TAG \
+              DatabaseEndpoint=${{ vars.AWS_DB_ENDPOINT }} \
+              DatabaseSecretArn=${{ vars.AWS_DB_SECRET_ARN }} \
+              CertificateArn=${{ vars.AWS_CERTIFICATE_ARN }} \
+              DomainName=${{ vars.AWS_DOMAIN_NAME }} \
+              AnthropicSecretArn=${{ vars.AWS_ANTHROPIC_SECRET_ARN }}
+      - name: Smoke test
+        run: |
+          url=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+                --query "Stacks[0].Outputs[?OutputKey=='Url'].OutputValue" --output text)
+          echo "DayOra is at $url" >> "$GITHUB_STEP_SUMMARY"
+          for i in $(seq 1 40); do
+            curl -sf "$url/api/health" && exit 0
+            sleep 15
+          done
+          echo "health check failed" && exit 1
