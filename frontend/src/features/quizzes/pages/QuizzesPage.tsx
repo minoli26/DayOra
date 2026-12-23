@@ -28,7 +28,7 @@ export function QuizzesPage() {
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-fuchsia-300/20 blur-3xl" aria-hidden />
         <div className="relative flex flex-wrap items-center gap-6">
           <ScoreRing score={o?.averageScore ?? null} size={120} light label={o?.averageScore == null ? 'No quizzes taken yet' : `Average score ${Math.round(o.averageScore)}%`} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[13rem] flex-1">
             <p className="text-sm font-medium text-white/85">Your average quiz score</p>
             <p className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
               {o?.attempts ? (o.averageScore! >= 80 ? 'Excellent recall - keep it up!' : o.averageScore! >= 50 ? 'Good progress - focus on weak topics' : 'Keep practising - every quiz helps')

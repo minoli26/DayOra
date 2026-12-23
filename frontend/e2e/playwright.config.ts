@@ -30,6 +30,8 @@ const config: PlaywrightTestConfig = {
     { name: 'laptop-1280', testMatch: 'responsive.spec.ts', use: { ...chromium, viewport: { width: 1280, height: 800 } } },
     // E28-02 .. E28-04
     { name: 'offline', testMatch: 'offline.spec.ts', use: { ...chromium, viewport: { width: 390, height: 844 } } },
+    // E30-03 the Sprint 4 journeys
+    { name: 'sprint4', testMatch: 'sprint4.spec.ts', use: { ...chromium, viewport: { width: 1280, height: 800 } } },
   ],
 };
 
