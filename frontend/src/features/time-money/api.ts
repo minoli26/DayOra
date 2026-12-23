@@ -33,3 +33,33 @@ export const busyLevel = (score: number) =>
         : { label: 'Calm', tone: 'success' as const, bar: 'bg-emerald-500' };
 
 export const STRENGTH_LABEL: Record<CorrelationResult['strength'], string> = { NONE: 'No link', WEAK: 'Weak link', MODERATE: 'Clear link', STRONG: 'Strong link' };
+
+/** Categories with a trusted link where a busy day costs more, biggest difference first. */
+export const risingOnBusyDays = (items: CategoryCorrelation[]) => items
+  .filter((c) => c.result.usable && c.result.r > 0 && c.busyDayAverage != null && c.calmDayAverage != null && c.busyDayAverage > c.calmDayAverage)
+  .sort((a, b) => (b.busyDayAverage! - b.calmDayAverage!) - (a.busyDayAverage! - a.calmDayAverage!));
+
+/** Categories with a trusted link where a busy day costs less (e.g. no time to go out). */
+export const fallingOnBusyDays = (items: CategoryCorrelation[]) => items
+  .filter((c) => c.result.usable && c.result.r < 0 && c.busyDayAverage != null && c.calmDayAverage != null && c.busyDayAverage < c.calmDayAverage);
+
+/** How much more a busy day costs across the trusted categories, and the three that add the most. */
+export function extraOnBusyDays(items: CategoryCorrelation[]) {
+  const rising = risingOnBusyDays(items);
+  const extra = rising.reduce((sum, c) => sum + (c.busyDayAverage! - c.calmDayAverage!), 0);
+  return { extra: Math.round(extra), top: rising.slice(0, 3) };
+}
+
+const h = (minutes: number) => `${Math.round((minutes / 60) * 10) / 10} h`;
+
+/** Why a day counts as busy, in words. */
+export function busyReasons(day: BusyDay): string[] {
+  const l = day.load;
+  const out: string[] = [];
+  if (l.scheduledMinutes > 0) out.push(`${h(l.scheduledMinutes)} planned`);
+  if (l.shiftMinutes > 0) out.push(`${h(l.shiftMinutes)} of work`);
+  if (l.deadlinesToday > 0) out.push(`${l.deadlinesToday} ${l.deadlinesToday === 1 ? 'deadline' : 'deadlines'} today`);
+  else if (l.deadlinesSoon > 0) out.push(`${l.deadlinesSoon} ${l.deadlinesSoon === 1 ? 'deadline' : 'deadlines'} soon`);
+  if (l.lateMinutes > 0) out.push('a late night');
+  return out;
+}

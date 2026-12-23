@@ -129,6 +129,11 @@ public class PlannerService {
     public record AcceptRequest(List<UUID> ids) {
     }
 
+    /** A block the user places by clicking a free time in the week. */
+    public record AddRequest(@NotNull StudyItem.Kind kind, @NotNull UUID itemId, @NotNull Instant start,
+                             @Min(15) @Max(240) Integer minutes) {
+    }
+
     public record AcceptResult(int accepted, int skipped, List<String> problems) {
     }
 
@@ -575,16 +580,7 @@ public class PlannerService {
             throw new BadRequestException("IN_THE_PAST", "Choose a time in the future.");
         }
         Instant end = start.plus(Duration.ofMinutes(b.minutes()));
-        List<String> clash = conflicts(userId, start, end, b.getSessionId());
-        clash = new ArrayList<>(clash);
-        for (PlanBlock other : blocks.findByUserIdAndStatus(userId, PlanBlock.Status.PROPOSED)) {
-            if (!other.getId().equals(b.getId()) && other.getStartAt().isBefore(end) && start.isBefore(other.getEndAt())) {
-                clash.add(other.getTitle());
-            }
-        }
-        if (!clash.isEmpty()) {
-            throw new BadRequestException("SLOT_TAKEN", "That time clashes with " + clash.getFirst() + ".");
-        }
+        requireFree(userId, start, end, b.getSessionId(), b.getId());
         b.setStartAt(start);
         b.setEndAt(end);
         if (b.getStatus() == PlanBlock.Status.ACCEPTED && b.getSessionId() != null) {
@@ -595,6 +591,54 @@ public class PlannerService {
         }
         b.setReason("Moved by you" + (b.isLocked() ? " · locked" : ""));
         return dto(b, academic.moduleRefs(userId));
+    }
+
+    /**
+     * Adds a study block where the user clicked in the week (E24-04). It is proposed like the planner's own blocks,
+     * so the user can accept it at once or later; the time must be free, in the future and before the deadline.
+     */
+    @Transactional
+    public BlockDto add(UUID userId, AddRequest req) {
+        lock(userId);
+        StudyItem item = studyItems.open(userId).stream()
+                .filter(i -> i.kind() == req.kind() && i.id().equals(req.itemId())).findFirst()
+                .orElseThrow(() -> new NotFoundException("Open assignment or exam"));
+        Instant now = clock.now();
+        Instant start = req.start();
+        if (!start.isAfter(now)) {
+            throw new BadRequestException("IN_THE_PAST", "Choose a time in the future.");
+        }
+        int minutes = req.minutes() == null ? storedSettings(userId).getBlockMinutes() : req.minutes();
+        Instant end = start.plus(Duration.ofMinutes(minutes));
+        if (end.isAfter(item.deadline())) {
+            throw new BadRequestException("AFTER_DEADLINE", "That time is after the deadline of " + item.title() + ".");
+        }
+        requireFree(userId, start, end, null, null);
+        PlanBlock b = new PlanBlock();
+        b.setUserId(userId);
+        b.setItemType(item.kind());
+        b.setItemId(item.id());
+        b.setModuleId(item.moduleId());
+        b.setTitle(title(item));
+        b.setStartAt(start);
+        b.setEndAt(end);
+        b.setPriority(BigDecimal.valueOf(StudyPriority.score(item, now)).setScale(1, RoundingMode.HALF_UP));
+        b.setReason("Added by you");
+        blocks.save(b);
+        return dto(b, academic.moduleRefs(userId));
+    }
+
+    /** The time must not clash with the calendar or with another proposed block. */
+    private void requireFree(UUID userId, Instant start, Instant end, UUID ownSession, UUID ownBlock) {
+        List<String> clash = new ArrayList<>(conflicts(userId, start, end, ownSession));
+        for (PlanBlock other : blocks.findByUserIdAndStatus(userId, PlanBlock.Status.PROPOSED)) {
+            if (!other.getId().equals(ownBlock) && other.getStartAt().isBefore(end) && start.isBefore(other.getEndAt())) {
+                clash.add(other.getTitle());
+            }
+        }
+        if (!clash.isEmpty()) {
+            throw new BadRequestException("SLOT_TAKEN", "That time clashes with " + clash.getFirst() + ".");
+        }
     }
 
     /**

@@ -4,6 +4,7 @@ import com.dayora.common.security.CurrentUser;
 import com.dayora.study.planner.service.PlannerService;
 import com.dayora.study.planner.service.PlannerService.AcceptRequest;
 import com.dayora.study.planner.service.PlannerService.AcceptResult;
+import com.dayora.study.planner.service.PlannerService.AddRequest;
 import com.dayora.study.planner.service.PlannerService.BlockDto;
 import com.dayora.study.planner.service.PlannerService.MoveRequest;
 import com.dayora.study.planner.service.PlannerService.PlanView;
@@ -13,6 +14,7 @@ import com.dayora.study.planner.service.PlannerService.SettingsRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -60,6 +63,13 @@ public class PlannerController {
     @PostMapping("/accept")
     public AcceptResult accept(@RequestBody(required = false) AcceptRequest req) {
         return planner.accept(CurrentUser.id(), req == null ? null : req.ids());
+    }
+
+    @Operation(summary = "Add a study block at a time the user picked; it is proposed until accepted")
+    @PostMapping("/blocks")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BlockDto add(@Valid @RequestBody AddRequest req) {
+        return planner.add(CurrentUser.id(), req);
     }
 
     @Operation(summary = "Move a block; moved accepted blocks are locked")

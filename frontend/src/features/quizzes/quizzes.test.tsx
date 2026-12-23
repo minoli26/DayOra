@@ -112,6 +112,29 @@ describe('quiz generator (E12-04)', () => {
   });
 });
 
+describe('uploading notes from the quiz form (E12-04)', () => {
+  it('uploads a new lecture file to the module and shows it while it is read', async () => {
+    const calls: string[] = [];
+    let uploaded = false;
+    mockFetch((url, init) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url.includes('/materials/upload-url')) return [200, { url: 'http://storage/put', method: 'PUT', headers: {}, key: 'k1' }];
+      if (url === 'http://storage/put') { uploaded = true; return [200, {}]; }
+      if (url.endsWith('/api/modules/m1/materials') && init?.method === 'POST') return [201, { id: 'mat9', title: 'Lecture 07' }];
+      if (url.includes('/api/materials/indexes')) return [200, uploaded ? [{ materialId: 'mat9', status: 'INDEXING', pages: 0, chunks: 0, error: null, indexedAt: null }] : []];
+      if (url.includes('/api/materials')) return [200, uploaded ? [{ id: 'mat9', title: 'Lecture 07' }] : []];
+      return [200, []];
+    });
+    renderWithProviders(<QuizGenerator moduleId="m1" />);
+    expect(await screen.findByText(/No notes of this module are ready yet/)).toBeInTheDocument();
+    const file = new File(['%PDF-1.4'], 'lecture7.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText('Upload lecture notes'), { target: { files: [file] } });
+    await waitFor(() => expect(calls).toContain('POST /api/modules/m1/materials'));
+    expect(await screen.findByText(/Lecture 07 · reading…/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Generate quiz/ })).toBeDisabled();
+  });
+});
+
 describe('ask my notes (E12-07)', () => {
   it('shows the answer with cited sources, or not found', async () => {
     mockFetch((url, init) => {

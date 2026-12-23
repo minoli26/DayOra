@@ -82,6 +82,7 @@ describe('work time', () => {
     renderWithProviders(<WorkloadPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('45h planned against your limit of 40 h');
     expect(screen.getByText('18h')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Change limit' }));
     await userEvent.type(screen.getByLabelText('Weekly limit (hours)'), '200');
     expect(screen.getByText('5 - 120 hours')).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText('Weekly limit (hours)'));

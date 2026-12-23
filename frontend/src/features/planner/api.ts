@@ -84,6 +84,7 @@ export const plannerApi = {
   move: (id: string, start: string) => api<PlanBlock>(`/api/planner/blocks/${id}`, { method: 'PUT', body: { start } }),
   lock: (id: string, locked: boolean) => api<PlanBlock>(`/api/planner/blocks/${id}/lock`, { method: 'PUT', query: { locked } }),
   remove: (id: string) => api<void>(`/api/planner/blocks/${id}`, { method: 'DELETE' }),
+  add: (req: { kind: ItemKind; itemId: string; start: string; minutes: number }) => api<PlanBlock>('/api/planner/blocks', { method: 'POST', body: req }),
   saveSettings: (s: Omit<PlannerSettings, 'lastReplanAt' | 'lastReplanReason'>) => api<PlannerSettings>('/api/planner/settings', { method: 'PUT', body: s }),
 };
 
@@ -103,3 +104,6 @@ export const hours = (minutes: number) => {
 };
 
 export const daysLeftText = (days: number) => (days < 1 ? 'due today' : `${Math.floor(days)} ${Math.floor(days) === 1 ? 'day' : 'days'} left`);
+
+/** "Work on: Design report" -> "Design report"; the icon already says assignment or exam. */
+export const shortTitle = (title: string) => title.replace(/^(Work on|Revise): /, '');

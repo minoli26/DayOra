@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ChevronDown, LayoutDashboard, Menu, Moon, SlidersHorizontal, Sun, Sunrise, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -39,31 +39,45 @@ function SideLink({ item, onClick, nested }: { item: NavItem; onClick?: () => vo
   );
 }
 
-/** One area in the sidebar: the area link, plus its pages underneath while you are inside it. */
-function AreaGroup({ area, pages, open, onClick }: { area: Area; pages: NavItem[]; open: boolean; onClick?: () => void }) {
+/**
+ * One area in the sidebar: the area link, plus its pages underneath. The area you are in opens by itself; the arrow
+ * closes it and opens it again, and can open any other area without leaving the page.
+ */
+function AreaGroup({ area, pages, open, current, onToggle, onClick }: {
+  area: Area; pages: NavItem[]; open: boolean; current: boolean; onToggle: () => void; onClick?: () => void;
+}) {
   const Icon = area.icon;
   const location = useLocation();
   const onHub = location.pathname === areaPath(area);
   return (
     <div className="flex flex-col gap-1">
-      <Link
-        to={areaPath(area)}
-        onClick={onClick}
-        aria-current={onHub ? 'page' : undefined}
-        aria-expanded={open}
-        className={cn(
-          'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all',
-          open ? 'text-fg' : 'text-muted hover:bg-surface-2 hover:text-fg',
-          onHub && 'bg-gradient-to-r from-brand/15 to-brand-2/5 text-brand ring-1 ring-brand/15',
-        )}
-      >
-        {open && <span className="gradient-brand absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full" aria-hidden />}
-        <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', area.tile)}>
-          <Icon className="h-4 w-4" aria-hidden />
-        </span>
-        {area.label}
-        <ChevronDown className={cn('ml-auto h-4 w-4 opacity-50 transition-transform', !open && '-rotate-90')} aria-hidden />
-      </Link>
+      <div className="relative">
+        <Link
+          to={areaPath(area)}
+          onClick={onClick}
+          aria-current={onHub ? 'page' : undefined}
+          className={cn(
+            'group relative flex items-center gap-3 rounded-xl py-2.5 pl-3 pr-11 text-sm font-semibold transition-all',
+            current || open ? 'text-fg' : 'text-muted hover:bg-surface-2 hover:text-fg',
+            onHub && 'bg-gradient-to-r from-brand/15 to-brand-2/5 text-brand ring-1 ring-brand/15',
+          )}
+        >
+          {current && <span className="gradient-brand absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full" aria-hidden />}
+          <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', area.tile)}>
+            <Icon className="h-4 w-4" aria-hidden />
+          </span>
+          {area.label}
+        </Link>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-label={`${open ? 'Close' : 'Open'} ${area.label}`}
+          className="absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg"
+        >
+          <ChevronDown className={cn('h-4 w-4 transition-transform', !open && '-rotate-90')} aria-hidden />
+        </button>
+      </div>
       {open && (
         <div className="ml-[22px] flex animate-fade-in flex-col gap-0.5 border-l border-border/70 pl-3">
           {pages.map((i) => <SideLink key={i.to} item={i} onClick={onClick} nested />)}
@@ -112,6 +126,17 @@ export function AppLayout() {
   const meta = useMemo<PageMeta>(() => ({ icon: page?.icon, tone: page?.section ?? 'main', area: areaBySection(page?.section)?.label }),
     [page?.icon, page?.section]);
   const pagesOf = (a: Area) => all.filter((i) => i.section === a.section);
+  // areas the user opened or closed with the arrow; the area you move into opens again
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const isOpen = (a: Area) => toggled[a.code] ?? a === currentArea;
+  useEffect(() => {
+    if (currentArea) setToggled((t) => { const rest = { ...t }; delete rest[currentArea.code]; return rest; });
+  }, [currentArea]);
+  // the page you are on is always visible in the sidebar, also when the list is longer than the screen
+  const sideScroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    sideScroll.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [location.pathname]);
 
   const nav = (onClick?: () => void) => (
     <nav className="flex flex-col gap-1.5" aria-label="Main">
@@ -119,7 +144,8 @@ export function AppLayout() {
       {common.map((i) => <SideLink key={i.to} item={i} onClick={onClick} />)}
       <p className="mb-1 mt-4 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Areas</p>
       {shown.map((a) => (
-        <AreaGroup key={a.code} area={a} pages={pagesOf(a)} open={a === currentArea} onClick={onClick} />
+        <AreaGroup key={a.code} area={a} pages={pagesOf(a)} open={isOpen(a)} current={a === currentArea}
+          onToggle={() => setToggled((t) => ({ ...t, [a.code]: !isOpen(a) }))} onClick={onClick} />
       ))}
       <div className="my-3 border-t border-border/70" />
       {account.map((i) => <SideLink key={i.to} item={i} onClick={onClick} />)}
@@ -148,7 +174,7 @@ export function AppLayout() {
 
       <aside className="glass sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r px-4 py-6 md:flex">
         <Brand />
-        <div className="mt-8 flex-1 overflow-y-auto pl-1">{nav()}</div>
+        <div ref={sideScroll} className="mt-8 flex-1 overflow-y-auto pl-1">{nav()}</div>
         <Link to="/settings#areas"
               className="mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-surface-2 hover:text-fg">
           <SlidersHorizontal className="h-3.5 w-3.5" /> Choose which areas you see

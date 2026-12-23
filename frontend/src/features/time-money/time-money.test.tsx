@@ -32,10 +32,17 @@ const heavy = {
 };
 
 describe('time and money (E25)', () => {
-  it('shows today’s busyness, the correlations and the model evaluation', async () => {
+  it('says in plain words what a busy day costs, then the details behind it', async () => {
     mockFetch((url) => (url.endsWith('/api/time-money') ? [200, overview()] : [404, {}]));
     renderWithProviders(<TimeMoneyPage />, { route: '/time-money' });
-    expect(await screen.findByRole('region', { name: 'Busyness' })).toHaveTextContent('38of 100');
+    const summary = await screen.findByRole('region', { name: 'Time and money summary' });
+    expect(summary).toHaveTextContent(/On busy days you spend about Rs\.?\s?380(\.00)? more/);
+    expect(summary).toHaveTextContent('Mostly on Dinner-out.');
+    expect(screen.getByLabelText('Busyness')).toHaveTextContent('38of 100');
+    expect(screen.getByLabelText('Busyness')).toHaveTextContent('4 h planned · 2 h of work · 1 deadline today');
+    expect(screen.getByText(/on busy days$/)).toHaveTextContent(/\+Rs\.?\s?380/);
+    // the statistics stay on the page, in the section that opens on request
+    expect(screen.getByText('The numbers behind this')).toBeInTheDocument();
     expect(screen.getByText(/Clear link · r = 0.46/)).toBeInTheDocument();
     expect(screen.getByText('Not enough evidence')).toBeInTheDocument();
     expect(screen.getByText('Better than the average')).toBeInTheDocument();
@@ -59,7 +66,8 @@ describe('time and money (E25)', () => {
   it('explains when there is not enough data', async () => {
     mockFetch((url) => (url.endsWith('/api/time-money') ? [200, overview({ correlations: [], model: null })] : [404, {}]));
     renderWithProviders(<TimeMoneyPage />, { route: '/time-money' });
-    expect(await screen.findByText('Not enough data yet')).toBeInTheDocument();
+    expect(await screen.findByText('No clear link yet')).toBeInTheDocument();
+    expect(screen.getAllByText('Not enough data yet')).toHaveLength(2);
     expect(screen.getByText('Needs six complete weeks')).toBeInTheDocument();
   });
 });

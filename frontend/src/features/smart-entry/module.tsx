@@ -1,13 +1,15 @@
+import { Wand2 } from 'lucide-react';
 import type { FeatureModule } from '@/app/registry';
 import { SmartEntryPage } from './pages/SmartEntryPage';
 
 /**
  * E08 Smart expense entry - natural language, voice and receipt photos.
- * Opened from the Smart entry button on Transactions, so it has no sidebar link of its own.
+ * Listed under Money so it is easy to find, and opened from the Smart entry buttons on Transactions and Bills.
  */
 const smartEntryModule: FeatureModule = {
   id: 'smart-entry',
   routes: [{ path: 'smart-entry', element: <SmartEntryPage /> }],
+  nav: [{ to: '/smart-entry', label: 'Smart entry', description: 'Type, say or photograph a spend', icon: Wand2, order: 101, section: 'finance' }],
 };
 
 export default smartEntryModule;

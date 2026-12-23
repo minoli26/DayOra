@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { renderWithProviders } from '@/test/utils';
 import { useAuthStore } from '@/stores/authStore';
@@ -59,6 +59,19 @@ describe('areas', () => {
     expect(nav.getByRole('link', { name: 'Tasks' })).toBeInTheDocument();
     expect(nav.getByRole('link', { name: 'Projects' })).toBeInTheDocument();
     expect(nav.queryByRole('link', { name: 'Budgets' })).not.toBeInTheDocument();
+  });
+
+  it('the arrow closes the area you are in, opens it again, and opens other areas too', () => {
+    login(['MONEY', 'WORK']);
+    renderShell('/tasks');
+    const nav = within(sidebar());
+    fireEvent.click(nav.getByRole('button', { name: 'Close Work' }));
+    expect(nav.queryByRole('link', { name: 'Tasks' })).not.toBeInTheDocument();
+    fireEvent.click(nav.getByRole('button', { name: 'Open Work' }));
+    expect(nav.getByRole('link', { name: 'Tasks' })).toBeInTheDocument();
+    fireEvent.click(nav.getByRole('button', { name: 'Open Money' }));
+    expect(nav.getByRole('link', { name: 'Budgets' })).toBeInTheDocument();
+    expect(nav.getByRole('button', { name: 'Close Money' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('area page lists the pages of that area', () => {

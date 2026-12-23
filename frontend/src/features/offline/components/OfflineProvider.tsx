@@ -6,6 +6,7 @@ import { offlineLayer } from '../layer';
 import { startPwa } from '../pwa';
 import { useOfflineStore } from '../store';
 import { refreshPending, syncNow } from '../sync';
+import { UpdateBanner } from './UpdateBanner';
 
 // before the first request of any screen
 setOfflineLayer(offlineLayer);
@@ -68,5 +69,5 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(t);
   }, [pending]);
 
-  return <>{children}</>;
+  return <>{children}<UpdateBanner /></>;
 }

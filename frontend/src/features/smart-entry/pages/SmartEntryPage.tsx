@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, CheckCircle2, Mic, MicOff, Sparkles, Wand2 } from 'lucide-react';
+import { Camera, CheckCircle2, Keyboard, Mic, MicOff, Save, ScanSearch, Sparkles, Wand2 } from 'lucide-react';
 import {
   Badge, Button, Card, CardHeader, ErrorBanner, Input, PageHeader, Segmented, Select, Textarea, Toggle,
 } from '@/components/ui';
@@ -51,6 +51,11 @@ export function SmartEntryPage() {
       <PageHeader
         title="Smart entry"
         description="Type, say or photograph what you spent. DayOra reads the amount, date and category for you to check before anything is saved."
+        guide={[
+          { icon: Keyboard, title: '1. Tell it', text: 'Write it like a message ("lunch 450 at the canteen"), press Speak, or scan a receipt.' },
+          { icon: ScanSearch, title: '2. Check', text: 'DayOra fills in the amount, date, shop and category. Change anything that is wrong.' },
+          { icon: Save, title: '3. Save', text: 'Nothing is saved until you press Save. Your corrections teach it for next time.' },
+        ]}
       />
       <SmartEntryPanel />
     </div>
@@ -212,11 +217,13 @@ export function SmartEntryPanel({ onSaved }: { onSaved?: (tx: Transaction) => vo
           {speech.error && <p role="alert" className="text-sm text-danger">{speech.error}</p>}
           {!speech.supported && <p className="text-xs text-muted">Voice entry needs Chrome, Edge or Safari.</p>}
           {st && (
-            <div className="flex flex-wrap gap-2 text-xs">
-              <Badge tone={st.aiEnabled ? 'brand' : 'neutral'}><Sparkles className="h-3 w-3" aria-hidden />AI fallback {st.aiEnabled ? 'on' : 'off'}</Badge>
-              <Badge tone={st.ocrEnabled ? 'success' : 'neutral'}>Receipt scanning {st.ocrEnabled ? 'on' : 'off'}</Badge>
-              <Badge>Learned from {st.corrections} {st.corrections === 1 ? 'correction' : 'corrections'}</Badge>
-            </div>
+            <p className="flex items-start gap-1.5 text-xs text-muted">
+              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden />
+              <span>
+                Gets better as you use it: learned from {st.corrections} {st.corrections === 1 ? 'correction' : 'corrections'} so far.
+                {!st.ocrEnabled && ' Receipt photos are not available on this server.'}
+              </span>
+            </p>
           )}
           <ErrorBanner error={parse.error ?? scan.error} />
         </form>

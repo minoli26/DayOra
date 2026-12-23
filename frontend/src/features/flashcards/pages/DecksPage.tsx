@@ -6,7 +6,7 @@ import { ReviewHero } from '../components/ReviewHero';
 export function DecksPage() {
   return (
     <div>
-      <PageHeader title="Flashcards" description="Review cards when they are due. Easy cards come back later, hard ones sooner (SM-2 spaced repetition). Make cards from your lecture notes in any deck." />
+      <PageHeader title="Flashcards" description="Review a few cards when they are due. Cards you know come back later, hard ones sooner, so you remember more with less time. Make cards from your lecture notes in any deck." />
       <ReviewHero />
       <DeckGrid />
     </div>

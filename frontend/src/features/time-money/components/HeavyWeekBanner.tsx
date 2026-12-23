@@ -20,11 +20,11 @@ export function HeavyWeekBanner({ heavy }: { heavy: HeavyWeek }) {
         <div>
           <p className="flex items-center gap-2 text-sm font-medium text-white/85">
             <CalendarClock className="h-4 w-4" aria-hidden />
-            Heavy week ahead · {formatDate(w.weekStart, { weekday: 'short', day: 'numeric', month: 'short' })} - {formatDate(heavy.weekEnd, { weekday: 'short', day: 'numeric', month: 'short' })}
+            Busy week ahead · {formatDate(w.weekStart, { weekday: 'short', day: 'numeric', month: 'short' })} - {formatDate(heavy.weekEnd, { weekday: 'short', day: 'numeric', month: 'short' })}
           </p>
           <p className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">In similar weeks you spent {formatLKR(w.extra)} more</p>
           <p className="mt-2 max-w-2xl text-white/90">
-            This week looks {Math.round(w.busyness)}/100 busy against your usual {Math.round(w.usualBusyness)}. Your {w.similarWeeks} busiest weeks cost {formatLKR(w.similarSpending)} each, the others {formatLKR(w.otherSpending)}.
+            This week is busier than usual. Your busiest weeks cost about {formatLKR(w.similarSpending)}, a normal week {formatLKR(w.otherSpending)}. Putting the difference aside now keeps the rest of your money safe.
           </p>
           <ul className="mt-4 space-y-1.5 text-sm">
             {heavy.tips.map((t) => <li key={t} className="flex gap-2"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" aria-hidden />{t}</li>)}

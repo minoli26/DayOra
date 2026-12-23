@@ -120,7 +120,7 @@ public class UserTools {
         String summary = "Add expense " + Money.rs(amount) + (cat == null ? "" : " · " + cat.getName())
                 + (note == null || note.isBlank() ? "" : " · " + p.get("note"));
         proposals.add(new Proposal("ADD_EXPENSE", p, summary));
-        return "Proposed: " + summary + ". It is saved when the user presses Confirm.";
+        return "Proposed: " + summary + ". Press Confirm below to save it, or Cancel.";
     }
 
     @Tool(description = "Proposes a personal task or reminder. Nothing is saved until the user presses Confirm.")
@@ -146,6 +146,6 @@ public class UserTools {
         p.put("dueDate", due == null ? null : due.toString());
         String summary = "Add task \"" + t + "\"" + (due == null ? "" : " due " + due);
         proposals.add(new Proposal("ADD_TASK", p, summary));
-        return "Proposed: " + summary + ". It is saved when the user presses Confirm.";
+        return "Proposed: " + summary + ". Press Confirm below to save it, or Cancel.";
     }
 }

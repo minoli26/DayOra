@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CircleHelp, Lightbulb, ListOrdered, MousePointerClick, SlidersHorizontal, ThumbsUp } from 'lucide-react';
-import { EmptyState, ErrorBanner, PageHeader, Select, Spinner, Tabs, Toggle } from '@/components/ui';
+import { ChevronDown, CircleHelp, Filter, Lightbulb, ListOrdered, MousePointerClick, SlidersHorizontal, ThumbsUp } from 'lucide-react';
+import { Button, EmptyState, ErrorBanner, PageHeader, Select, Spinner, Tabs, Toggle } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { insightApi, type Severity } from '../api';
 import { InsightCard } from '../components/InsightCard';
@@ -49,6 +49,7 @@ function Feed() {
   const [type, setType] = useState('');
   const [severity, setSeverity] = useState('');
   const [history, setHistory] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const { data, error, isLoading } = useQuery({
     queryKey: ['insights', 'list', type, severity, history],
     queryFn: () => insightApi.list({ type: type || undefined, severity: severity || undefined, history }),
@@ -71,25 +72,37 @@ function Feed() {
           {SEVERITIES.map((s) => {
             const count = all.filter((i) => i.severity === s.value).length;
             return (
-              <li key={s.value} className={cn('rounded-2xl border p-3 sm:p-4', COUNT_TONES[s.value], count === 0 && 'opacity-60')}>
-                <p className="text-2xl font-extrabold sm:text-3xl">{count}</p>
-                <p className="text-xs font-semibold sm:text-sm">{s.label}</p>
+              <li key={s.value}>
+                {/* a count is also a shortcut: it shows only that group */}
+                <button type="button" onClick={() => setSeverity(s.value)} disabled={count === 0}
+                        className={cn('w-full rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md sm:p-4', COUNT_TONES[s.value], count === 0 && 'opacity-60')}>
+                  <p className="text-2xl font-extrabold sm:text-3xl">{count}</p>
+                  <p className="text-xs font-semibold sm:text-sm">{s.label}</p>
+                </button>
               </li>
             );
           })}
         </ul>
       )}
-      <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
-        <Select label="Type" value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">Everything</option>
-          {types.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
-        </Select>
-        <Select label="Severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>
-          <option value="">Any</option>
-          {SEVERITIES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </Select>
-        <Toggle label="Show old ones too" checked={history} onChange={setHistory} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="ghost" size="sm" icon={<Filter className="h-4 w-4" />} aria-expanded={showFilters || filtered} onClick={() => setShowFilters((v) => !v)}>
+          Filter{filtered ? ' (on)' : ''}<ChevronDown className={cn('h-4 w-4 transition-transform', (showFilters || filtered) && 'rotate-180')} aria-hidden />
+        </Button>
+        {filtered && <Button variant="ghost" size="sm" onClick={() => { setType(''); setSeverity(''); }}>Show everything</Button>}
       </div>
+      {(showFilters || filtered) && (
+        <div className="card grid gap-3 p-4 sm:grid-cols-3 sm:items-end">
+          <Select label="Type" value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="">Everything</option>
+            {types.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
+          </Select>
+          <Select label="Severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>
+            <option value="">Any</option>
+            {SEVERITIES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </Select>
+          <Toggle label="Show old ones too" checked={history} onChange={setHistory} />
+        </div>
+      )}
       <ErrorBanner error={error} />
       {isLoading && <Spinner />}
       {data?.length === 0 && (
