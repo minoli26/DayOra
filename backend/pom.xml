@@ -27,6 +27,7 @@
         <testcontainers.version>1.21.4</testcontainers.version>
         <spring-ai.version>1.1.8</spring-ai.version>
         <tribuo.version>4.3.2</tribuo.version>
+        <tika.version>3.4.0</tika.version>
     </properties>
 
     <dependencyManagement>
@@ -195,6 +196,23 @@
             <groupId>org.tribuo</groupId>
             <artifactId>tribuo-data</artifactId>
             <version>${tribuo.version}</version>
+        </dependency>
+
+        <!-- E12-02 text extraction from lecture materials (Apache Tika; the PDF module brings Apache PDFBox) -->
+        <dependency>
+            <groupId>org.apache.tika</groupId>
+            <artifactId>tika-core</artifactId>
+            <version>${tika.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.tika</groupId>
+            <artifactId>tika-parser-pdf-module</artifactId>
+            <version>${tika.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.tika</groupId>
+            <artifactId>tika-parser-microsoft-module</artifactId>
+            <version>${tika.version}</version>
         </dependency>
     </dependencies>
 
