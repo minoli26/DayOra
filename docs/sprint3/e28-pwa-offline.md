@@ -27,7 +27,7 @@
 
 ```bash
 RATE_LIMIT_REQUESTS=100000 docker compose up -d --build
-docker compose run --rm backend --demo-seed
+docker compose exec dayora demo-seed
 cd frontend && npx playwright install chromium && npm run e2e
 ```
 

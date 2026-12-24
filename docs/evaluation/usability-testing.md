@@ -8,7 +8,7 @@ after the sessions; nothing here is a result.
 - **Participants:** 5–8 university students who work part-time (the target users), not involved in the project.
   Five users find most usability problems (Nielsen); eight give a more stable SUS mean.
 - **Setting:** 30 minutes each, on their own phone or a laptop, against the demo account
-  (`docker compose run --rm backend --demo-seed`), think-aloud, the observer only takes notes.
+  (`docker compose exec dayora demo-seed`), think-aloud, the observer only takes notes.
 - **Consent:** participants are told what is recorded (task success, time, comments, the questionnaire; no
   screen recording, no personal data), that they can stop at any time, and that results are reported without
   names (P1, P2, …).

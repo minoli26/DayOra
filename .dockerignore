@@ -1,0 +1,11 @@
+# Only the sources of the two apps and docker/ are needed to build the image
+*
+!backend/pom.xml
+!backend/src
+!frontend
+!docker
+**/node_modules
+**/dist
+**/coverage
+**/.vite
+frontend/e2e

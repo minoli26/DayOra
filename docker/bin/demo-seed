@@ -1,0 +1,5 @@
+#!/bin/sh
+# Deletes and rebuilds the demo account: docker compose exec dayora demo-seed
+# PORT=0: any free port, because the running API has 8080
+export PORT=0 HOME=/home/dayora
+exec gosu dayora dayora-api --demo-seed

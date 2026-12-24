@@ -34,6 +34,6 @@ match and git merges them without conflicts.
 
 ## Demo data
 
-`docker compose run --rm backend --demo-seed` deletes and rebuilds the demo account
+`docker compose exec dayora demo-seed` deletes and rebuilds the demo account
 (`demo@dayora.lk` / `Demo@2026`). Every epic adds a `SeedContributor`, so the demo always shows the features
 that are merged.

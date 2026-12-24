@@ -53,8 +53,8 @@ flowchart TB
 flowchart LR
     dev[Developer] -->|git push| gh[GitHub]
     gh --> ci[GitHub Actions: backend verify, frontend lint/test/build, docker build]
-    subgraph compose [docker compose up]
-        fe[frontend :3000] --> be[backend :8080]
+    subgraph compose [one container: dayora]
+        fe[nginx + web app :3000] --> be[backend :8080]
         be --> db[(postgres :5432)]
         be --> rd[(redis :6379)]
         be --> mn[(seaweedfs :9000)]
