@@ -188,7 +188,6 @@ Line numbers point to the fixed code.
 | Status | Fixed |
 | Evidence | Template check (cfn-lint); not deployed |
 
-
 ## P2: medium
 
 ### F-08 · Wrong input gave a server error (500)
@@ -709,7 +708,6 @@ Line numbers point to the fixed code.
 | Status | Fixed |
 | Evidence | [PersonalIT.java:111](../../backend/src/test/java/com/dayora/personal/PersonalIT.java#L111) `openingTodaySeveralTimesAtOnceShowsTheRoutineEveryTime` |
 
-
 ## P3: low
 
 ### F-23 · One database query per budget
@@ -823,7 +821,6 @@ Line numbers point to the fixed code.
 | Solution | Such cases are ignored. |
 | Status | Fixed |
 | Evidence | [OutageTest.java:51](../../backend/src/test/java/com/dayora/common/api/OutageTest.java#L51) `aBrowserThatLeftIsNotAnError` |
-
 
 ## Checked, no defect
 

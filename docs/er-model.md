@@ -21,7 +21,6 @@ The diagrams below were generated from the running database on 24 December 2026.
   the key to `stored_file_deletions` (V35), and a job deletes the file and retries when the storage is away.
 - `users` is linked to almost every table. To keep the diagrams readable, only the first one shows it.
 
-
 ## Accounts and sessions (E01, E29)
 
 ```mermaid
