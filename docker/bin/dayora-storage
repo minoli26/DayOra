@@ -1,0 +1,6 @@
+#!/bin/sh
+# S3-compatible file storage for uploads (SeaweedFS). Its volume server moves to 8380: the API uses 8080.
+set -eu
+dir=/var/lib/postgresql/data/files
+mkdir -p "$dir"
+exec weed server -dir="$dir" -ip=127.0.0.1 -ip.bind=0.0.0.0 -volume.port=8380 -s3 -s3.port=9000

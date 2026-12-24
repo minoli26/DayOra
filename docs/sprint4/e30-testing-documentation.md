@@ -12,7 +12,7 @@ Branch `feature/E30-testing-documentation` Â· builds on all Sprint 4 epics (E12â
 | E30-06 Insight usefulness | The same report counts, per insight type, how many were shown, rated, rated useful, acted on and dismissed (all users, counts only). The SUS sessions add two open questions about the most and least useful suggestion. |
 | E30-07 User guide and API documentation | `docs/user-guide.md`; `docs/api/README.md` with the Sprint 4 endpoints and `docs/api/openapi.json` exported from springdoc. |
 
-**Run:** `docker compose run --rm backend --evaluate` (report for the demo account, read-only);
+**Run:** `docker compose exec dayora evaluate` (report for the demo account, read-only);
 `npm run e2e -- --project=sprint4` (frontend folder, stack and demo data running);
 `node scripts/sus-score.mjs docs/evaluation/sus-responses.csv`.
 

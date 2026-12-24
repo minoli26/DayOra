@@ -8,7 +8,7 @@ mode=${2:?"Usage: sh scripts/restore.sh <file> --check|--replace"}
 file=$(cd "$(dirname "$file")" && pwd)/$(basename "$file")
 cd "$(dirname "$0")/.."
 
-db() { docker compose exec -T postgres sh -c "$1" sh "$2" "${3:-}"; }
+db() { docker compose exec -T dayora sh -c "$1" sh "$2" "${3:-}"; }
 sql() { db 'psql -U "$POSTGRES_USER" -d "$1" -qAtX -v ON_ERROR_STOP=1 -c "$2"' "$1" "$2"; }
 live=$(db 'echo "$POSTGRES_DB"' '' | tr -d '\r')
 new="${live}_restore"
@@ -34,11 +34,11 @@ case $mode in
     rm -f "$a" "$b" ;;
   --replace)
     old="${live}_before_$(date +%Y%m%d%H%M%S)"
-    docker compose stop backend
+    docker compose exec -T dayora supervisorctl stop backend
     sql postgres "select pg_terminate_backend(pid) from pg_stat_activity where datname = '$live'" > /dev/null
     sql postgres "alter database \"$live\" rename to \"$old\""
     sql postgres "alter database \"$new\" rename to \"$live\""
-    docker compose start backend
+    docker compose exec -T dayora supervisorctl start backend
     echo "Restored. The previous data is in the database $old; drop it when everything works." ;;
   *) echo "Unknown option $mode" >&2; exit 2 ;;
 esac

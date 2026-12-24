@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * E30-05 / E30-06: {@code docker compose run --rm backend --evaluate[=email]} prints a Markdown report of the ML and
+ * E30-05 / E30-06: {@code docker compose exec dayora evaluate [email]} prints a Markdown report of the ML and
  * forecast evaluation for one account (the demo by default) and the insight usefulness of all users (counts only).
  * Nothing is changed.
  */

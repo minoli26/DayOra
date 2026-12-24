@@ -42,21 +42,26 @@ Requirements: Docker Desktop.
 
 ```bash
 cp .env.example .env          # optional - defaults work for local use
-docker compose up --build
+docker compose up -d --build
+docker compose exec dayora demo-seed   # optional: demo account demo@dayora.lk / Demo@2026
 ```
+
+The whole project is **one image** (`dayora`) and one container: web app, API, PostgreSQL, Redis, file storage and
+test inbox. Its data is in the volume `dayora_data`.
 
 | URL | What |
 |-----|------|
 | <http://localhost:3000> | DayOra web app |
-| <http://localhost:8081/swagger-ui.html> | API docs (dev profile) |
+| <http://localhost:8091/swagger-ui.html> | API docs (dev profile) |
 | <http://localhost:8026> | Mailpit - password reset emails land here |
 
 ## Develop locally
 
-Start only the infrastructure, then run the apps from your IDE / terminal:
+The container also provides the database, cache, file storage and mail for apps run from your IDE / terminal:
 
 ```bash
-docker compose up -d postgres redis minio mailpit
+docker compose up -d
+docker compose exec dayora supervisorctl stop backend   # only your own backend should run the scheduled jobs
 
 # backend (Java 21 + Maven) - http://localhost:8080
 cd backend && mvn spring-boot:run

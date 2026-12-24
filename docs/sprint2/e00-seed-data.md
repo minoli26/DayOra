@@ -16,7 +16,7 @@ data to show during demos and the viva.
 ## Running it
 
 ```bash
-docker compose run --rm backend --demo-seed
+docker compose exec dayora demo-seed
 ```
 
 Login: `demo@dayora.lk` / `Demo@2026`.

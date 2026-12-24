@@ -2,7 +2,7 @@ import { defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 
 /**
  * Browser tests against the running Docker stack with demo data:
- *   docker compose up -d --build && docker compose run --rm backend --demo-seed
+ *   docker compose up -d --build && docker compose exec dayora demo-seed
  *   npx playwright install chromium && npm run e2e
  * E2E_CHROMIUM can point to a Chromium that is already installed.
  */

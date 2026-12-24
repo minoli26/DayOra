@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * One-command demo reset (E00-11): start the app with {@code --demo-seed}, e.g.
- * {@code docker compose run --rm backend --demo-seed}. Migrations run first, the demo account is rebuilt and the
+ * {@code docker compose exec dayora demo-seed}. Migrations run first, the demo account is rebuilt and the
  * process exits.
  */
 @Component

@@ -21,16 +21,20 @@ test('study planner: make a plan and see it in the week', async ({ page }) => {
 test('time and money: busyness, the weekly chart and the correlations', async ({ page }) => {
   const errors = noScriptErrors(page);
   await page.goto('/time-money');
-  await expect(page.getByRole('region', { name: 'Busyness' })).toContainText('of 100');
-  await expect(page.getByText('Busyness vs spending')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Time and money summary' })).toContainText('of 100', { timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Busy weeks and what you spent' })).toBeVisible();
   await expect(page.locator('.recharts-surface').first()).toBeVisible();
+  // the statistics open on request
+  const statistics = page.locator('details').filter({ hasText: 'The numbers behind this' });
+  await statistics.locator('summary').click();
+  await expect(statistics.getByRole('heading').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('life balance: the score and custom weights', async ({ page }) => {
   const errors = noScriptErrors(page);
   await page.goto('/life-balance');
-  await expect(page.getByRole('region', { name: 'Life Balance Score' })).toContainText('of 100');
+  await expect(page.getByRole('region', { name: 'Life Balance Score' })).toContainText('of 100', { timeout: 15_000 });
   await expect(page.getByRole('region', { name: 'Weakest area' })).toBeVisible();
   const save = page.getByRole('button', { name: 'Save weights' });
   await page.getByRole('button', { name: 'Exam season' }).click();

@@ -1,77 +1,23 @@
-# DayOra local stack (E00-04, E00-09, E00-10).
-#   docker compose up --build        -> app on http://localhost:3000
-# Services: PostgreSQL + pgvector, Redis, SeaweedFS (S3 API), Mailpit (dev email), backend, frontend.
+# DayOra: the whole project is one image and one container (see Dockerfile).
+#   docker compose up -d --build                 -> app on http://localhost:3000
+#   docker compose exec dayora demo-seed         -> demo account
 name: dayora
 
 services:
-  postgres:
-    image: pgvector/pgvector:pg16
+  dayora:
+    build: .
+    image: dayora:latest
+    container_name: dayora
+    stop_grace_period: 60s
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       POSTGRES_DB: ${DB_NAME:-dayora}
       POSTGRES_USER: ${DB_USER:-dayora}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-dayora}
-    ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-dayora} -d ${DB_NAME:-dayora}"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  redis:
-    image: redis:7-alpine
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
-    ports:
-      - "${REDIS_HOST_PORT:-6380}:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  minio:
-    # S3-compatible object storage for local dev (SeaweedFS - MinIO no longer publishes free images).
-    # Production uses AWS S3 with the same code.
-    image: chrislusf/seaweedfs:latest
-    command: server -dir=/data -s3 -s3.port=9000 -ip.bind=0.0.0.0
-    ports:
-      - "9000:9000"   # S3 API (browsers upload here with presigned URLs)
-    volumes:
-      - minio-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-
-  mailpit:
-    image: axllent/mailpit:latest
-    ports:
-      - "${MAILPIT_UI_PORT:-8026}:8025"   # web inbox: password-reset emails land here in dev
-      - "${MAILPIT_SMTP_PORT:-1026}:1025"   # SMTP
-
-  backend:
-    build: ./backend
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
-    environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
-      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-dayora}
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/${DB_NAME:-dayora}
       DB_USER: ${DB_USER:-dayora}
       DB_PASSWORD: ${DB_PASSWORD:-dayora}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      MAIL_HOST: mailpit
-      MAIL_PORT: 1025
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-dev-only-secret-change-me-0123456789}
-      S3_ENDPOINT: http://minio:9000
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-dayora}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-dayora-secret}
@@ -90,21 +36,19 @@ services:
       RATE_LIMIT_ANONYMOUS: ${RATE_LIMIT_ANONYMOUS:-120}
       LOGIN_ATTEMPTS: ${LOGIN_ATTEMPTS:-5}
       LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
-    ports:
-      - "${BACKEND_HOST_PORT:-8081}:8080"
-
-  frontend:
-    build: ./frontend
-    depends_on:
-      - backend
-    environment:
-      # Files are uploaded to and shown from here; the Content-Security-Policy allows this address only (E29-01)
-      STORAGE_ORIGIN: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
       # Load balancer in front of nginx whose X-Forwarded-For header may be believed
       TRUSTED_PROXY: ${TRUSTED_PROXY:-127.0.0.1}
     ports:
-      - "${FRONTEND_HOST_PORT:-3000}:80"
+      - "${FRONTEND_HOST_PORT:-3000}:80"      # web app
+      - "${BACKEND_HOST_PORT:-8091}:8080"     # API docs: /swagger-ui.html
+      - "9000:9000"                           # uploaded files (browsers use presigned URLs)
+      - "${MAILPIT_UI_PORT:-8026}:8025"       # test inbox: password-reset emails land here
+      # For running the backend from an IDE; only reachable from this computer
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6380}:6379"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1026}:1025"
+    volumes:
+      - data:/var/lib/postgresql/data         # database and uploaded files
 
 volumes:
-  postgres-data:
-  minio-data:
+  data:

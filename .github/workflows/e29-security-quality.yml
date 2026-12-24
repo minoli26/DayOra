@@ -18,6 +18,8 @@ on:
       - frontend/e2e/**
       - scripts/**
       - docker-compose.yml
+      - Dockerfile
+      - docker/**
   workflow_dispatch:
 
 jobs:
@@ -55,7 +57,7 @@ jobs:
         run: |
           docker compose up -d --build
           timeout 180 sh -c 'until curl -sf http://localhost:3000/api/health; do sleep 3; done'
-          docker compose run --rm backend --demo-seed
+          docker compose exec -T dayora demo-seed
       - run: npm ci --no-audit --no-fund
         working-directory: frontend
       - run: npx playwright install --with-deps ${{ matrix.browser }}
@@ -75,7 +77,7 @@ jobs:
         env:
           LOAD_TEST_REPORT_ONLY: "1"
       - if: failure()
-        run: docker compose logs backend --tail 200
+        run: docker compose logs dayora --tail 200
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

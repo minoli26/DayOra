@@ -1,0 +1,11 @@
+#!/bin/sh
+# Starts the API once the database, cache and file storage answer. Extra arguments go to the app.
+set -eu
+# PostgreSQL listens on TCP only after its first-time setup is finished
+until pg_isready -q -h 127.0.0.1 \
+    && [ "$(redis-cli ping 2>/dev/null)" = PONG ] \
+    && curl -fsS -o /dev/null http://127.0.0.1:9333/cluster/status 2>/dev/null; do
+  sleep 1
+done
+# Half of the memory for Java: the other programs in this container need the rest
+exec /opt/java/openjdk/bin/java -XX:MaxRAMPercentage=50 -jar /app/app.jar "$@"

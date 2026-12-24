@@ -8,7 +8,7 @@ export default async function login(config: FullConfig) {
   const baseURL = config.projects[0].use.baseURL!;
   const api = await request.newContext({ baseURL });
   const res = await api.post('/api/auth/login', { data: { email: 'demo@dayora.lk', password: 'Demo@2026' } });
-  if (!res.ok()) throw new Error(`Demo login failed (${res.status()}). Load the demo data first: docker compose run --rm backend --demo-seed`);
+  if (!res.ok()) throw new Error(`Demo login failed (${res.status()}). Load the demo data first: docker compose exec dayora demo-seed`);
   const s = await res.json();
   const state = { accessToken: s.accessToken, refreshToken: s.refreshToken, expiresAt: Date.now() + s.expiresIn * 1000, user: s.user };
   mkdirSync('node_modules/.tmp', { recursive: true });

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Prints the ML and forecast report (read-only): docker compose exec dayora evaluate [email]
+export PORT=0 HOME=/home/dayora
+exec gosu dayora dayora-api "--evaluate${1:+=$1}"
