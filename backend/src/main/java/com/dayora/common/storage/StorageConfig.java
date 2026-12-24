@@ -1,6 +1,8 @@
 package com.dayora.common.storage;
 
 import com.dayora.common.config.DayoraProperties;
+import java.net.URI;
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -11,8 +13,6 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-
-import java.net.URI;
 
 /**
  * S3 clients (E00-10). In dev the endpoint is MinIO; in production leave the endpoint empty to use AWS S3.
@@ -27,6 +27,9 @@ public class StorageConfig {
         var builder = S3Client.builder()
                 .region(Region.of(s.region()))
                 .credentialsProvider(credentials(s))
+                // storage that does not answer must not keep requests waiting
+                .overrideConfiguration(o -> o.apiCallAttemptTimeout(Duration.ofSeconds(20))
+                        .apiCallTimeout(Duration.ofSeconds(45)))
                 .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(s.pathStyle()).build());
         if (s.endpoint() != null && !s.endpoint().isBlank()) {
             builder.endpointOverride(URI.create(s.endpoint()));

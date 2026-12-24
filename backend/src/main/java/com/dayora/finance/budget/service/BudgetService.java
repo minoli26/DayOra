@@ -87,6 +87,22 @@ public class BudgetService {
                 .toList();
     }
 
+    /** Money used of one budget, from the start of its week or month to a day. */
+    public record Usage(String name, BigDecimal limit, BigDecimal spent) {
+    }
+
+    /** The active budgets as they stood at the end of a day, for the Life Balance Score (E26-01). */
+    @Transactional(readOnly = true)
+    public List<Usage> usageOn(UUID userId, LocalDate day) {
+        Map<UUID, Category> cats = categories.all(userId);
+        return budgets.findByUserIdAndActiveTrue(userId).stream().map(b -> {
+            LocalDate start = BudgetMath.window(b.getPeriod(), day).start();
+            BudgetMath.Progress p = progress(userId, b, new BudgetMath.Window(start, day.plusDays(1)));
+            Category c = b.getCategoryId() == null ? null : cats.get(b.getCategoryId());
+            return new Usage(c == null ? "Overall" : c.getName(), p.available(), p.spent());
+        }).toList();
+    }
+
     @Transactional
     public BudgetDto update(UUID userId, UUID id, BudgetUpdateRequest req) {
         Budget b = get(userId, id);

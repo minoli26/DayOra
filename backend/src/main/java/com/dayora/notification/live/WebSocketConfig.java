@@ -26,12 +26,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final DayoraProperties props;
     private final StompAuthInterceptor auth;
     private final TaskScheduler heartbeat;
+    private final LiveSessions sessions;
 
     public WebSocketConfig(DayoraProperties props, StompAuthInterceptor auth,
-                           @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler heartbeat) {
+                           @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler heartbeat, LiveSessions sessions) {
         this.props = props;
         this.auth = auth;
         this.heartbeat = heartbeat;
+        this.sessions = sessions;
     }
 
     @Override
@@ -52,7 +54,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
-        registration.setMessageSizeLimit(16 * 1024).setTimeToFirstMessage(15_000);
+        registration.setMessageSizeLimit(16 * 1024).setTimeToFirstMessage(15_000)
+                .addDecoratorFactory(sessions);
     }
 
     /** The handshake itself is open; {@link StompAuthInterceptor} checks the token in the CONNECT frame. */

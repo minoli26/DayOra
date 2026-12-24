@@ -1,5 +1,10 @@
 package com.dayora.common.config;
 
+import io.lettuce.core.ClientOptions;
+import io.lettuce.core.resource.Delay;
+import java.util.concurrent.TimeUnit;
+import org.springframework.boot.autoconfigure.data.redis.ClientResourcesBuilderCustomizer;
+import org.springframework.boot.autoconfigure.data.redis.LettuceClientOptionsBuilderCustomizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
@@ -34,6 +39,22 @@ public class CacheConfig implements CachingConfigurer {
                 .entryTtl(Duration.ofMinutes(props.cache().ttlMinutes()))
                 .prefixCacheNameWith("dayora::")
                 .disableCachingNullValues());
+    }
+
+    /**
+     * While Redis is away commands fail at once instead of each waiting for the timeout: one request asks Redis several
+     * times (limits, ended sessions, caches), so waiting made every page take seconds.
+     */
+    @Bean
+    LettuceClientOptionsBuilderCustomizer redisFailsFast() {
+        return options -> options.disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS);
+    }
+
+    /** The default waits up to 30 seconds before it tries again. */
+    @Bean
+    ClientResourcesBuilderCustomizer redisReconnectsSoon() {
+        return resources -> resources.reconnectDelay(
+                Delay.exponential(Duration.ofMillis(100), Duration.ofSeconds(2), 2, TimeUnit.MILLISECONDS));
     }
 
     @Override

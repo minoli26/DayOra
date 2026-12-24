@@ -1,4 +1,15 @@
 # Production (AWS). Secrets MUST come from the environment / secrets manager; there are no defaults here.
+spring:
+  mail:
+    # the SMTP login and the mails (with password-reset links) only travel encrypted, to the server that was meant
+    properties:
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: ${MAIL_REQUIRE_TLS:true}
+      mail.smtp.ssl.checkserveridentity: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
 dayora:
   jwt:
     secret: ${JWT_SECRET}

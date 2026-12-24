@@ -5,6 +5,7 @@ import { renderWithProviders, mockFetch } from '@/test/utils';
 import { addDays, hhmm, mondayOf } from './api';
 import { ModulesPage } from './pages/ModulesPage';
 import { ModuleDetailPage } from './pages/ModuleDetailPage';
+import { SemesterModal } from './components/SemesterModal';
 import { TimetablePage } from './pages/TimetablePage';
 import { isoDate } from '@/lib/format';
 
@@ -64,5 +65,18 @@ describe('study - academic structure', () => {
     expect(screen.getByText('Next deadline')).toBeInTheDocument();
     expect(screen.getByText('Monday')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('link', { name: /Join/ })).toHaveAttribute('href', 'https://x.y'));
+  });
+});
+
+describe('deleting a semester', () => {
+  it('says what is lost and deletes only after confirming', async () => {
+    const fetch = mockFetch((_url, init) => (init?.method === 'DELETE' ? [204, undefined] : [200, [semester]]));
+    const deletes = () => fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => String(url));
+    renderWithProviders(<SemesterModal open onClose={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Year 2 Semester 1' }));
+    expect(screen.getByText(/also deletes its 1 module/)).toBeInTheDocument();
+    expect(deletes()).toHaveLength(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete semester' }));
+    await waitFor(() => expect(deletes()).toEqual(['/api/semesters/s1']));
   });
 });

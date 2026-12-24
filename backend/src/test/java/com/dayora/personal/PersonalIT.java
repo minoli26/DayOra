@@ -4,6 +4,7 @@ import com.dayora.common.time.AppClock;
 import com.dayora.personal.service.PersonalTaskService;
 import com.dayora.personal.service.PersonalWorkloadSource;
 import com.dayora.support.AbstractIntegrationTest;
+import com.dayora.support.Parallel;
 import com.dayora.support.TestUsers;
 import com.dayora.support.TestUsers.TestUser;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -104,6 +105,17 @@ class PersonalIT extends AbstractIntegrationTest {
         assertThat(stats.get("days").size()).isEqualTo(14);
         assertThat(stats.get("days").get(13).get("added").asInt()).isEqualTo(4);
         call(get("/api/personal-tasks/stats").param("days", "2"), null, 400);
+    }
+
+    @Test
+    void openingTodaySeveralTimesAtOnceShowsTheRoutineEveryTime() throws Exception {
+        call(post("/api/routines"), Map.of("name", "Evening", "timeOfDay", "EVENING",
+                "days", List.of(1, 2, 3, 4, 5, 6, 7), "steps", List.of("Read")), 201);
+
+        List<JsonNode> pages = Parallel.run(8, () -> call(get("/api/routines/today"), null, 200));
+
+        assertThat(pages).allSatisfy(page -> assertThat(page).hasSize(1));
+        assertThat(pages.stream().map(page -> page.get(0).get("id").asText()).distinct()).hasSize(1);
     }
 
     @Test

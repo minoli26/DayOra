@@ -12,6 +12,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/dayora}
     username: ${DB_USER:dayora}
     password: ${DB_PASSWORD:dayora}
+    hikari:
+      # ms to wait for a free or new connection before the user gets an answer (503)
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:5000}
+      maximum-pool-size: ${DB_POOL_SIZE:10}
   jpa:
     open-in-view: false
     hibernate:
@@ -28,6 +32,7 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6380}
       timeout: 2s
+      connect-timeout: 1s
   cache:
     type: redis
   mail:
@@ -54,7 +59,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics   # metrics: administrators only (SecurityConfig)
   endpoint:
     health:
       probes:
@@ -62,6 +67,14 @@ management:
   health:
     mail:
       enabled: false
+  metrics:
+    distribution:
+      percentiles:
+        http.server.requests: 0.5, 0.95, 0.99
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
 
 springdoc:
   api-docs:
@@ -104,11 +117,15 @@ dayora:
   # E08-02 AI fallback parser. Off unless an API key is provided.
   ai:
     anthropic-api-key: ${ANTHROPIC_API_KEY:}
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
     model: ${DAYORA_AI_MODEL:claude-opus-5-5}
     max-tokens: ${DAYORA_AI_MAX_TOKENS:2048}
     # Smaller, cheaper model for short jobs: explanations, marking a short answer (E27-06)
     small-model: ${DAYORA_AI_SMALL_MODEL:claude-haiku-5-5}
-    timeout-seconds: ${DAYORA_AI_TIMEOUT_SECONDS:60}
+    # Current models think before they answer; these tokens come on top of the length of the answer
+    thinking-tokens: ${DAYORA_AI_THINKING_TOKENS:2000}
+    # All attempts of one request together. Must stay below the proxy limit (120 s in frontend/nginx.conf)
+    timeout-seconds: ${DAYORA_AI_TIMEOUT_SECONDS:90}
     retries: ${DAYORA_AI_RETRIES:2}
     # E27-06 cost control: AI requests per user per day, and how long repeated answers are reused
     daily-limit: ${DAYORA_AI_DAILY_LIMIT:60}

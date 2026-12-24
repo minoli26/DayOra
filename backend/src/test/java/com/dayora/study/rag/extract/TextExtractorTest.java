@@ -2,6 +2,7 @@ package com.dayora.study.rag.extract;
 
 import com.dayora.study.material.domain.LectureMaterial;
 import com.dayora.study.rag.RagFixtures;
+import com.dayora.support.OfficeFiles;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -25,6 +26,16 @@ class TextExtractorTest {
         assertThat(pages).extracting(PageText::page).containsExactly(1, 2, 3);
         assertThat(pages.get(1).text()).contains("foreign keys");
         assertThat(pages.get(2).text()).contains("3NF").doesNotContain("primary");
+    }
+
+    @Test
+    void readsWordAndPowerPointFiles() throws Exception {
+        assertThat(extractor.extract(OfficeFiles.docx("A primary key is unique."),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", LectureMaterial.Kind.DOCUMENT))
+                .singleElement().satisfies(p -> assertThat(p.text()).contains("A primary key is unique."));
+        assertThat(extractor.extract(OfficeFiles.pptx("Third normal form"),
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation", LectureMaterial.Kind.SLIDES))
+                .anySatisfy(p -> assertThat(p.text()).contains("Third normal form"));
     }
 
     @Test

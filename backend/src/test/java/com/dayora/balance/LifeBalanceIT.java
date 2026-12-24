@@ -16,11 +16,15 @@ import java.util.Map;
 import static com.dayora.support.TestUsers.json;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** E26 end to end: no history before the user existed, weights must add up to 100 and change the score. */
 class LifeBalanceIT extends AbstractIntegrationTest {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    com.dayora.balance.service.BalanceInputs inputs;
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Colombo");
 
@@ -53,6 +57,22 @@ class LifeBalanceIT extends AbstractIntegrationTest {
         assertThat(dims.get(3).get("score").isNull()).isFalse();  // sleep and rest come from the calendar
         assertThat(o.at("/current/score").asInt()).isEqualTo(dims.get(3).get("score").asInt());
         assertThat(o.at("/weakest/dimension").asText()).isEqualTo("WELLBEING");
+    }
+
+    /** Rent is paid once a month: that week must not look like overspending. */
+    @Test
+    void aMonthlyBudgetIsJudgedByTheMonth() throws Exception {
+        TestUser user = TestUsers.register(mvc);
+        String category = call(user, get("/api/categories"), null, 200).get(0).get("children").get(0).get("id").asText();
+        call(user, post("/api/budgets"), Map.of("categoryId", category, "period", "MONTHLY", "amount", 30000), 201);
+        java.time.ZoneId zone = java.time.ZoneId.of("Asia/Colombo");
+        java.time.LocalDate yesterday = java.time.LocalDate.now(zone).minusDays(1);
+        call(user, post("/api/transactions"), Map.of("type", "EXPENSE", "amount", 25000, "categoryId", category,
+                "occurredAt", yesterday.atTime(9, 0).atZone(zone).toInstant().toString()), 201);
+        var week = inputs.week(user.id(), yesterday.with(java.time.temporal.TemporalAdjusters.previousOrSame(
+                java.time.DayOfWeek.MONDAY)));
+        assertThat(com.dayora.balance.math.BalanceScore.dimensions(week).get(com.dayora.balance.math.Dimension.FINANCIAL)
+                .score()).isEqualTo(100);
     }
 
     @Test

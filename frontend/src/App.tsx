@@ -5,6 +5,7 @@ import { queryClient } from '@/lib/queryClient';
 import { router } from '@/app/router';
 import { Compose } from '@/app/ProtectedRoute';
 import { collect } from '@/app/registry';
+import { Crash, ErrorBoundary } from '@/components/ui';
 import { applyTheme, useThemeStore } from '@/stores/themeStore';
 
 function ThemeSync() {
@@ -24,9 +25,11 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
-      <Compose wrappers={collect((m) => m.providers)}>
-        <RouterProvider router={router} />
-      </Compose>
+      <ErrorBoundary fallback={() => <Crash title="DayOra could not start" onRetry={() => window.location.reload()} />}>
+        <Compose wrappers={collect((m) => m.providers)}>
+          <RouterProvider router={router} />
+        </Compose>
+      </ErrorBoundary>
     </QueryClientProvider>
   );
 }

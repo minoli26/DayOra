@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { mockFetch, renderWithProviders } from '@/test/utils';
 import { AssistantPage } from './pages/AssistantPage';
 import type { Conversation } from './api';
@@ -30,6 +30,37 @@ describe('assistant (E27)', () => {
     expect(sent).toEqual([{ message: 'Can I afford headphones for Rs. 8,500?' }]);
     expect(screen.getByText('Affordability check')).toBeInTheDocument();
     expect(screen.getByText('4 of 60 AI answers used today')).toBeInTheDocument();
+  });
+
+  it('shows the answer while it is written', async () => {
+    let feed!: ReadableStreamDefaultController<Uint8Array>;
+    const send = (event: string, data: unknown) => act(async () => { feed.enqueue(new TextEncoder().encode(`event:${event}\ndata:${JSON.stringify(data)}\n\n`)); });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => (String(url).endsWith('/chat/stream')
+      ? new Response(new ReadableStream<Uint8Array>({ start(c) { feed = c; } }), { status: 200 })
+      : new Response(JSON.stringify(empty), { status: 200 })));
+    renderWithProviders(<AssistantPage />, { route: '/assistant' });
+    fireEvent.click((await screen.findAllByRole('button', { name: 'What is due this week?' }))[0]);
+    expect(await screen.findByText('Thinking…')).toBeInTheDocument();
+    await send('text', { text: 'Your essay ' });
+    await send('text', { text: 'is due' });
+    expect(await screen.findByText('Your essay is due')).toBeInTheDocument();
+    expect(screen.getByText('Writing…')).toBeInTheDocument();
+    await send('done', { reply: { id: 'a1', role: 'ASSISTANT', content: 'Your essay is due on Friday.', source: 'AI', tools: ['deadlines'], createdAt: '', actions: [] }, usage: empty.usage });
+    expect(await screen.findByText('Your essay is due on Friday.')).toBeInTheDocument();
+    expect(screen.queryByText('Your essay is due')).not.toBeInTheDocument();
+  });
+
+  it('says so when the connection breaks, and loads the conversation again', async () => {
+    let loads = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      if (String(url).endsWith('/chat/stream')) return new Response('event:text\ndata:{"text":"Your"}\n\n', { status: 200 });
+      loads += 1;
+      return new Response(JSON.stringify(empty), { status: 200 });
+    });
+    renderWithProviders(<AssistantPage />, { route: '/assistant' });
+    fireEvent.click((await screen.findAllByRole('button', { name: 'What is due this week?' }))[0]);
+    expect(await screen.findByText(/connection was interrupted/)).toBeInTheDocument();
+    await waitFor(() => expect(loads).toBe(2));
   });
 
   it('saves a proposed change only after Confirm', async () => {

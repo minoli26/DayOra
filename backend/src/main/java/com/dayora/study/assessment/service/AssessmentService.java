@@ -10,6 +10,7 @@ import com.dayora.study.assessment.domain.AssignmentStatusChange;
 import com.dayora.study.assessment.domain.AssignmentSubtask;
 import com.dayora.study.assessment.domain.Exam;
 import com.dayora.study.assessment.domain.ExamTopic;
+import com.dayora.study.assessment.event.StudyItemDeletingEvent;
 import com.dayora.study.assessment.repository.AssignmentRepository;
 import com.dayora.study.assessment.repository.AssignmentStatusChangeRepository;
 import com.dayora.study.assessment.repository.AssignmentSubtaskRepository;
@@ -22,6 +23,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,10 +49,11 @@ public class AssessmentService {
     private final ExamTopicRepository topics;
     private final AcademicService academic;
     private final AppClock clock;
+    private final ApplicationEventPublisher events;
 
     public AssessmentService(AssignmentRepository assignments, AssignmentStatusChangeRepository log,
                              AssignmentSubtaskRepository subtasks, ExamRepository exams, ExamTopicRepository topics,
-                             AcademicService academic, AppClock clock) {
+                             AcademicService academic, AppClock clock, ApplicationEventPublisher events) {
         this.assignments = assignments;
         this.log = log;
         this.subtasks = subtasks;
@@ -58,6 +61,7 @@ public class AssessmentService {
         this.topics = topics;
         this.academic = academic;
         this.clock = clock;
+        this.events = events;
     }
 
     // ---------- DTOs ----------
@@ -164,7 +168,9 @@ public class AssessmentService {
 
     @Transactional
     public void deleteAssignment(UUID userId, UUID id) {
-        assignments.delete(assignment(userId, id));
+        Assignment a = assignment(userId, id);
+        events.publishEvent(new StudyItemDeletingEvent(userId, id));
+        assignments.delete(a);
     }
 
     /** Moves between Not started, In progress and Submitted. Grading uses {@link #grade}. */
@@ -320,7 +326,9 @@ public class AssessmentService {
 
     @Transactional
     public void deleteExam(UUID userId, UUID id) {
-        exams.delete(exam(userId, id));
+        Exam e = exam(userId, id);
+        events.publishEvent(new StudyItemDeletingEvent(userId, id));
+        exams.delete(e);
     }
 
     @Transactional

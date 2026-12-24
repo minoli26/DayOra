@@ -7,7 +7,7 @@ import { MARKED_LABEL, OPTION_LETTERS, quizApi, quizKeys, scoreTone, type Attemp
 import { ScoreRing } from '../components/ScoreRing';
 import { SourceChip } from '../components/SourceChip';
 
-const HERO = { success: 'from-emerald-600 to-teal-700', warning: 'from-amber-600 to-orange-700', danger: 'from-rose-600 to-red-700' };
+const HERO = { success: 'from-emerald-700 to-teal-800', warning: 'from-amber-700 to-orange-800', danger: 'from-rose-700 to-red-800' };
 
 /** E12-05 score, the right answers with explanations and source pages, and self-marking of short answers. */
 export function QuizResultPage() {
@@ -35,7 +35,7 @@ export function QuizResultPage() {
         <div className="relative flex flex-wrap items-center gap-6">
           <ScoreRing score={Number(r.score)} size={120} light />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-white/85">{r.title}</p>
+            <p className="text-sm font-medium text-white/90">{r.title}</p>
             <p className="mt-1 text-3xl font-extrabold tracking-tight">{r.correct} of {r.total} correct</p>
             <p className="mt-2 font-semibold">{tone === 'success' ? 'Great work!' : tone === 'warning' ? 'Nearly there - review the ones you missed.' : 'Read the explanations below, then try again.'}</p>
             <div className="mt-4 flex flex-wrap gap-2">

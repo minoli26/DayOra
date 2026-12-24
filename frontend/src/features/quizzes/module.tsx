@@ -1,19 +1,16 @@
 import { BrainCircuit, MessageCircleQuestion } from 'lucide-react';
 import type { FeatureModule } from '@/app/registry';
-import { QuizzesPage } from './pages/QuizzesPage';
-import { TakeQuizPage } from './pages/TakeQuizPage';
-import { QuizResultPage } from './pages/QuizResultPage';
-import { AskNotesPage } from './pages/AskNotesPage';
 import { ModuleQuizzesTab } from './components/ModuleQuizzesTab';
+import { lazyPage } from '@/app/lazyPage';
 
 /** E12 Study - AI quizzes and "Ask my notes" from lecture materials (RAG). */
 const quizzesModule: FeatureModule = {
   id: 'quizzes',
   routes: [
-    { path: 'quizzes', element: <QuizzesPage /> },
-    { path: 'quizzes/:id', element: <TakeQuizPage /> },
-    { path: 'quiz-results/:id', element: <QuizResultPage /> },
-    { path: 'ask-notes', element: <AskNotesPage /> },
+    { path: 'quizzes', element: lazyPage(() => import('./pages/QuizzesPage'), 'QuizzesPage') },
+    { path: 'quizzes/:id', element: lazyPage(() => import('./pages/TakeQuizPage'), 'TakeQuizPage') },
+    { path: 'quiz-results/:id', element: lazyPage(() => import('./pages/QuizResultPage'), 'QuizResultPage') },
+    { path: 'ask-notes', element: lazyPage(() => import('./pages/AskNotesPage'), 'AskNotesPage') },
   ],
   nav: [
     { to: '/quizzes', label: 'Quizzes', description: 'Practise with questions from your notes', icon: BrainCircuit, order: 226, section: 'study' },

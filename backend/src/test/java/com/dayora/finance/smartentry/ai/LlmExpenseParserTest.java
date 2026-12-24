@@ -51,9 +51,9 @@ class LlmExpenseParserTest {
 
     @Test
     void isOffWithoutAnApiKeyAndListsCategoriesInThePrompt() {
-        LlmExpenseParser off = new LlmExpenseParser("", "claude-opus-5-5", 2048);
+        LlmExpenseParser off = new LlmExpenseParser(org.mockito.Mockito.mock(com.dayora.ai.llm.LlmGateway.class), 2048);
         assertThat(off.enabled()).isFalse();
-        assertThat(off.parse("lunch 400", TODAY, List.of("Food > Lunch"))).isEmpty();
+        assertThat(off.parse(java.util.UUID.randomUUID(), "lunch 400", TODAY, List.of("Food > Lunch"))).isEmpty();
         assertThat(LlmExpenseParser.systemPrompt(TODAY, List.of("Food > Lunch", "Transport > Bus")))
                 .contains("Today is 2026-12-14").contains("Food > Lunch\nTransport > Bus");
     }

@@ -17,14 +17,14 @@ export function BalanceHero({ week, change, isCurrent }: { week: WeekResult; cha
         <div className="flex flex-wrap items-center gap-6">
           <div className="relative grid h-40 w-40 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(rgb(255 255 255 / .95) ${score * 3.6}deg, rgb(255 255 255 / .15) 0)` }}>
             <div className="grid h-32 w-32 place-items-center rounded-full bg-violet-800/90 text-center">
-              <div><p className="text-5xl font-extrabold leading-none">{week.score ?? '–'}</p><p className="mt-1 text-[11px] uppercase tracking-wide text-white/75">of 100</p></div>
+              <div><p className="text-5xl font-extrabold leading-none">{week.score ?? '–'}</p><p className="mt-1 text-[11px] uppercase tracking-wide text-white/90">of 100</p></div>
             </div>
           </div>
           <div className="min-w-0">
-            <p className="text-sm text-white/80">{isCurrent ? 'This week so far' : 'Last week'} · {range}</p>
+            <p className="text-sm text-white/90">{isCurrent ? 'This week so far' : 'Last week'} · {range}</p>
             <p className="mt-1 text-3xl font-bold">{level.label}</p>
             {change !== null && (
-              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold backdrop-blur">
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-black/15 px-3 py-1 text-sm font-semibold backdrop-blur">
                 {change > 0 ? <ArrowUpRight className="h-4 w-4" aria-hidden /> : change < 0 ? <ArrowDownRight className="h-4 w-4" aria-hidden /> : <Minus className="h-4 w-4" aria-hidden />}
                 {change > 0 ? `+${change}` : change} since the week before
               </p>
@@ -33,7 +33,7 @@ export function BalanceHero({ week, change, isCurrent }: { week: WeekResult; cha
               {ORDER.map((d) => {
                 const s = week.dimensions.find((x) => x.dimension === d)?.score;
                 return (
-                  <li key={d} className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-1.5 text-sm">
+                  <li key={d} className="flex items-center gap-2 rounded-xl bg-black/15 px-3 py-1.5 text-sm">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: DIMENSIONS[d].color }} aria-hidden />
                     {DIMENSIONS[d].label} <strong>{s ?? 'no data'}</strong>
                   </li>

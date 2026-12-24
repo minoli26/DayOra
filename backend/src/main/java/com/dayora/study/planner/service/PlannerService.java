@@ -10,6 +10,7 @@ import com.dayora.common.exception.NotFoundException;
 import com.dayora.common.time.AppClock;
 import com.dayora.study.academic.service.AcademicService;
 import com.dayora.study.academic.service.AcademicService.ModuleRef;
+import com.dayora.study.assessment.event.StudyItemDeletingEvent;
 import com.dayora.study.planner.domain.PlanBlock;
 import com.dayora.study.planner.domain.PlannerSettings;
 import com.dayora.study.planner.engine.DeadlineRisk;
@@ -30,6 +31,7 @@ import jakarta.validation.constraints.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -547,7 +549,18 @@ public class PlannerService {
     /** Removes a block; an accepted block also loses its study session if it has not been studied. */
     @Transactional
     public void remove(UUID userId, UUID id) {
-        PlanBlock b = block(userId, id);
+        remove(userId, block(userId, id));
+    }
+
+    /** An assignment or exam is being deleted: nothing stays planned for it, with or without automatic re-planning. */
+    @EventListener
+    @Transactional
+    public void onItemDeleting(StudyItemDeletingEvent event) {
+        lock(event.userId());
+        blocks.findByUserIdAndItemId(event.userId(), event.itemId()).forEach(b -> remove(event.userId(), b));
+    }
+
+    private void remove(UUID userId, PlanBlock b) {
         if (b.getStatus() == PlanBlock.Status.ACCEPTED && b.getSessionId() != null && b.getStartAt().isAfter(clock.now())) {
             try {
                 study.deleteSession(userId, b.getSessionId());

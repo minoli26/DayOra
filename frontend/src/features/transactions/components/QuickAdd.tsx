@@ -61,7 +61,7 @@ export function QuickAdd({ editable = false }: { editable?: boolean }) {
               </button>
               {editable && (
                 <button type="button" onClick={() => remove.mutate(f.id)} aria-label={`Remove favourite ${f.label}`}
-                        className="absolute -right-1 -top-1 hidden h-5 w-5 items-center justify-center rounded-full bg-danger text-white group-hover:flex">
+                        className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-danger text-white dark:text-slate-950 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100">
                   <X className="h-3 w-3" />
                 </button>
               )}

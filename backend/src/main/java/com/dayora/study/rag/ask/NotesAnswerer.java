@@ -2,16 +2,15 @@ package com.dayora.study.rag.ask;
 
 import com.dayora.ai.llm.LlmGateway;
 import com.dayora.ai.llm.LlmRequest;
-import com.dayora.study.academic.service.AcademicService;
+import com.dayora.ai.llm.Untrusted;
 import com.dayora.study.academic.service.AcademicService.ModuleRef;
+import com.dayora.study.academic.service.AcademicService;
 import com.dayora.study.rag.embed.TextFeatures;
 import com.dayora.study.rag.extract.Definitions;
 import com.dayora.study.rag.index.ChunkStore.Hit;
 import com.dayora.study.rag.index.Retriever;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -22,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.stereotype.Service;
 
 /**
  * E12-07 "Ask my notes": answers a question using only chunks retrieved from the student's own materials, and
@@ -44,7 +44,7 @@ public class NotesAnswerer {
             - Otherwise answer clearly in at most 150 words, in plain language, and cite the sources you used in
               square brackets after the sentence they support, like [S1] or [S2][S3].
             - Do not add facts that are not in the sources, even if you know them.
-            """;
+            """ + Untrusted.RULE;
 
     public enum Mode { AI, EXTRACTIVE, NONE }
 
@@ -85,8 +85,7 @@ public class NotesAnswerer {
             StringBuilder user = new StringBuilder("Question: ").append(req.question().strip()).append("\n\nSources:\n");
             for (int i = 0; i < hits.size(); i++) {
                 Hit h = hits.get(i);
-                user.append("\n[S").append(i + 1).append("] ").append(h.materialTitle()).append(", page ")
-                        .append(h.pageFrom()).append('\n').append(h.content()).append('\n');
+                user.append(Untrusted.source("S" + (i + 1), h.materialTitle(), String.valueOf(h.pageFrom()), h.content()));
             }
             var reply = llm.complete(userId, LlmRequest.large("ask-notes", SYSTEM, user.toString(), 600));
             if (reply.isPresent()) {
@@ -97,10 +96,10 @@ public class NotesAnswerer {
                 Set<Integer> cited = new HashSet<>();
                 Matcher m = CITATION.matcher(text);
                 while (m.find()) {
-                    cited.add(Integer.parseInt(m.group(1)));
+                    cited.add(m.group(1).length() > 2 ? 0 : Integer.parseInt(m.group(1)));
                 }
-                if (cited.isEmpty()) {
-                    // an answer that cites nothing is not grounded: fall back to quoting the notes
+                if (cited.isEmpty() || cited.stream().anyMatch(n -> n < 1 || n > hits.size())) {
+                    // an answer that cites nothing, or a source that does not exist, is not grounded: quote the notes
                     return extractive(req.question(), hits, modules);
                 }
                 List<Source> sources = new ArrayList<>();

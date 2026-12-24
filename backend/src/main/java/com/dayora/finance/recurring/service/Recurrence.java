@@ -45,6 +45,15 @@ public final class Recurrence {
         return dates;
     }
 
+    /** The week, month or year a due date belongs to. A recurring item has one bill per period. */
+    static String period(RecurringItem.Frequency frequency, LocalDate due) {
+        return switch (frequency) {
+            case WEEKLY -> due.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toString();
+            case MONTHLY -> YearMonth.from(due).toString();
+            case YEARLY -> String.valueOf(due.getYear());
+        };
+    }
+
     /** Next due date on or after {@code day}, or null if the item has ended. */
     public static LocalDate next(RecurringItem item, LocalDate day) {
         List<LocalDate> list = occurrences(item, day, day.plusYears(1).plusDays(1));

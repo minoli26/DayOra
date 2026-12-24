@@ -194,4 +194,22 @@ class PlannerIT extends AbstractIntegrationTest {
         JsonNode view = call(user, get("/api/planner"), null, 200);
         assertThat(blocks(view, id, "ACCEPTED")).hasSize(1);
     }
+
+    /** Without automatic re-planning too: no block and no study session stays behind. */
+    @Test
+    void deletingTheAssignmentRemovesItsPlanAndSessions() throws Exception {
+        call(user, put("/api/planner/settings"), Map.of("windows", List.of("MORNING", "AFTERNOON", "EVENING", "NIGHT"),
+                "maxMinutesPerDay", 180, "blockMinutes", 60, "breakMinutes", 15, "horizonDays", 7,
+                "includeWeekends", true, "autoReplan", false), 200);
+        String gone = assignment("Gone lab", Duration.ofDays(4), 3);
+        assignment("Kept lab", Duration.ofDays(5), 2);
+        call(user, post("/api/planner/generate"), null, 200);
+        call(user, post("/api/planner/accept"), Map.of(), 200);
+        String week = "/api/calendar/events?from=" + LocalDate.now() + "&to=" + LocalDate.now().plusDays(8);
+        assertThat(call(user, get(week), null, 200).toString()).contains("Work on: Gone lab");
+
+        call(user, delete("/api/assignments/" + gone), null, 204);
+        assertThat(call(user, get("/api/planner"), null, 200).toString()).doesNotContain("Gone lab").contains("Kept lab");
+        assertThat(call(user, get(week), null, 200).toString()).doesNotContain("Gone lab").contains("Work on: Kept lab");
+    }
 }

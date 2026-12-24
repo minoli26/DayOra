@@ -1,17 +1,15 @@
 import { BookOpen, CalendarDays } from 'lucide-react';
 import type { FeatureModule } from '@/app/registry';
-import { ModulesPage } from './pages/ModulesPage';
-import { ModuleDetailPage } from './pages/ModuleDetailPage';
-import { TimetablePage } from './pages/TimetablePage';
 import { TodayClassesWidget } from './widgets/TodayClassesWidget';
+import { lazyPage } from '@/app/lazyPage';
 
 /** E09 Study - semesters, modules, lecture timetable and module details. */
 const studyModule: FeatureModule = {
   id: 'study',
   routes: [
-    { path: 'study', element: <ModulesPage /> },
-    { path: 'study/modules/:id', element: <ModuleDetailPage /> },
-    { path: 'timetable', element: <TimetablePage /> },
+    { path: 'study', element: lazyPage(() => import('./pages/ModulesPage'), 'ModulesPage') },
+    { path: 'study/modules/:id', element: lazyPage(() => import('./pages/ModuleDetailPage'), 'ModuleDetailPage') },
+    { path: 'timetable', element: lazyPage(() => import('./pages/TimetablePage'), 'TimetablePage') },
   ],
   nav: [
     { to: '/study', label: 'Modules', description: 'Your semesters and modules', icon: BookOpen, order: 200, section: 'study' },

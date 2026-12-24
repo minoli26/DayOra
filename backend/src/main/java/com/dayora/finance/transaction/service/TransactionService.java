@@ -15,6 +15,7 @@ import com.dayora.finance.transaction.dto.TransactionDtos.TransactionPage;
 import com.dayora.finance.transaction.dto.TransactionDtos.TransactionRequest;
 import com.dayora.finance.transaction.event.TransactionChangedEvent;
 import com.dayora.finance.transaction.event.TransactionChangedEvent.Change;
+import com.dayora.finance.transaction.event.TransactionDeletingEvent;
 import com.dayora.finance.transaction.repository.TransactionRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -29,6 +30,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -78,9 +80,8 @@ public class TransactionService {
     @Transactional
     public void delete(UUID userId, UUID id) {
         Transaction t = get(userId, id);
-        if (t.getReceiptKey() != null) {
-            storage.delete(userId, t.getReceiptKey());
-        }
+        // while the row still exists, so its bill can be found and becomes unpaid again
+        events.publishEvent(new TransactionDeletingEvent(userId, id));
         transactions.delete(t);
         publish(t, Change.DELETED);
     }
@@ -126,10 +127,7 @@ public class TransactionService {
     @Transactional
     public TransactionDto attachReceipt(UUID userId, UUID id, String key) {
         Transaction t = get(userId, id);
-        storage.requireOwned(userId, key);
-        if (t.getReceiptKey() != null && !t.getReceiptKey().equals(key)) {
-            storage.delete(userId, t.getReceiptKey());
-        }
+        storage.requireUploadedImage(userId, "receipts", key);
         t.setReceiptKey(key);
         return toDto(userId, t, true);
     }
@@ -137,10 +135,7 @@ public class TransactionService {
     @Transactional
     public TransactionDto removeReceipt(UUID userId, UUID id) {
         Transaction t = get(userId, id);
-        if (t.getReceiptKey() != null) {
-            storage.delete(userId, t.getReceiptKey());
-            t.setReceiptKey(null);
-        }
+        t.setReceiptKey(null);
         return toDto(userId, t, true);
     }
 
@@ -228,9 +223,10 @@ public class TransactionService {
                 parts.add((root, q, cb) -> cb.lessThanOrEqualTo(root.get("amount"), f.maxAmount()));
             }
             if (f.q() != null && !f.q().isBlank()) {
-                String like = "%" + f.q().trim().toLowerCase().replace("%", "\\%").replace("_", "\\_") + "%";
-                parts.add((root, q, cb) -> cb.or(cb.like(cb.lower(root.get("note")), like),
-                        cb.like(cb.lower(root.get("merchant")), like)));
+                String like = "%" + f.q().trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\")
+                        .replace("%", "\\%").replace("_", "\\_") + "%";
+                parts.add((root, q, cb) -> cb.or(cb.like(cb.lower(root.get("note")), like, '\\'),
+                        cb.like(cb.lower(root.get("merchant")), like, '\\')));
             }
         }
         return Specification.allOf(parts);

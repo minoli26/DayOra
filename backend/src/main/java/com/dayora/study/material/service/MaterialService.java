@@ -100,16 +100,7 @@ public class MaterialService {
     public MaterialDto create(UUID userId, UUID moduleId, CreateRequest req, boolean indexInBackground) {
         ModuleRef m = academic.requireModule(userId, moduleId);
         LectureMaterial.Kind kind = requireType(req.contentType());
-        if (req.size() > MaterialTypes.MAX_BYTES) {
-            throw new BadRequestException("FILE_TOO_LARGE", "Lecture materials can be at most 25 MB");
-        }
-        storage.requireOwned(userId, req.key());
-        if (!req.key().contains("/" + FOLDER + "/")) {
-            throw new BadRequestException("INVALID_KEY", "Upload the file with the materials upload URL first");
-        }
-        if (materials.existsByFileKey(req.key())) {
-            throw new ConflictException("ALREADY_ADDED", "This file is already in your materials");
-        }
+        requireNewUpload(userId, req.key(), req.contentType(), req.size());
         LectureMaterial lm = new LectureMaterial();
         lm.setUserId(userId);
         lm.setModuleId(m.id());
@@ -133,24 +124,13 @@ public class MaterialService {
     public MaterialDto replaceFile(UUID userId, UUID id, ReplaceRequest req) {
         LectureMaterial lm = get(userId, id);
         LectureMaterial.Kind kind = requireType(req.contentType());
-        if (req.size() > MaterialTypes.MAX_BYTES) {
-            throw new BadRequestException("FILE_TOO_LARGE", "Lecture materials can be at most 25 MB");
-        }
-        storage.requireOwned(userId, req.key());
-        if (!req.key().contains("/" + FOLDER + "/")) {
-            throw new BadRequestException("INVALID_KEY", "Upload the file with the materials upload URL first");
-        }
-        if (materials.existsByFileKey(req.key())) {
-            throw new ConflictException("ALREADY_ADDED", "This file is already in your materials");
-        }
-        String oldKey = lm.getFileKey();
+        requireNewUpload(userId, req.key(), req.contentType(), req.size());
         lm.setKind(kind);
         lm.setFileKey(req.key());
         lm.setFileName(req.fileName().trim());
         lm.setContentType(req.contentType().toLowerCase());
         lm.setSizeBytes(req.size());
         materials.save(lm);
-        storage.delete(userId, oldKey);
         events.publishEvent(new MaterialStoredEvent(userId, lm.getId()));
         return toDto(lm, academic.moduleRefs(userId).get(lm.getModuleId()));
     }
@@ -195,9 +175,19 @@ public class MaterialService {
 
     @Transactional
     public void delete(UUID userId, UUID id) {
-        LectureMaterial lm = get(userId, id);
-        materials.delete(lm);
-        storage.delete(userId, lm.getFileKey());
+        materials.delete(get(userId, id));
+    }
+
+    private void requireNewUpload(UUID userId, String key, String contentType, long size) {
+        if (size > MaterialTypes.MAX_BYTES) {
+            throw new BadRequestException("FILE_TOO_LARGE", "Lecture materials can be at most 25 MB");
+        }
+        storage.requireOwned(userId, key);
+        if (materials.existsByFileKey(key)) {
+            throw new ConflictException("ALREADY_ADDED", "This file is already in your materials");
+        }
+        storage.requireUploaded(userId, FOLDER, key, contentType.toLowerCase(), MaterialTypes.ALLOWED.keySet(),
+                MaterialTypes.MAX_BYTES);
     }
 
     private static LectureMaterial.Kind requireType(String contentType) {

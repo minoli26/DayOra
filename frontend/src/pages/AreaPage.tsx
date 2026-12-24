@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowRight, EyeOff } from 'lucide-react';
-import { Button, ErrorBanner } from '@/components/ui';
+import { Button, CardBoundary, ErrorBanner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useAuthStore, type SessionUser } from '@/stores/authStore';
@@ -55,7 +55,7 @@ export function AreaPage() {
           </span>
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight">{area.label}</h1>
-            <p className="mt-1 text-sm text-white/85 sm:text-base">{area.tagline}</p>
+            <p className="mt-1 text-sm text-white/90 sm:text-base">{area.tagline}</p>
           </div>
         </div>
       </section>
@@ -96,7 +96,7 @@ export function AreaPage() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {widgets.map(({ id, component: Widget, span }) => (
               <div key={id} className={cn('min-w-0 [&>.card]:h-full', span && span > 1 && 'md:col-span-2')}>
-                <Widget />
+                <CardBoundary><Widget /></CardBoundary>
               </div>
             ))}
           </div>

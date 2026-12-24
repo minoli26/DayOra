@@ -1,10 +1,6 @@
 package com.dayora.ai.llm;
 
 import com.dayora.common.time.AppClock;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,6 +11,10 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
 
 /**
  * E27-06 AI cost control shared by every AI feature: a daily request limit per user and a cache of answers to the
@@ -59,19 +59,25 @@ public class AiUsage {
     }
 
     public Optional<String> cached(UUID userId, String key) {
+        return cached(userId, key, Optional::of);
+    }
+
+    /** @param check turns the saved reply into the answer, or into nothing when it must not be used any more */
+    public Optional<String> cached(UUID userId, String key, Function<String, Optional<String>> check) {
         if (cacheFor.isZero()) {
             return Optional.empty();
         }
         List<String> r = jdbc.queryForList("select reply from ai_cache where key = ? and user_id = ? and expires_at > ?",
                 String.class, key, userId, Timestamp.from(clock.now()));
-        if (r.isEmpty()) {
-            return Optional.empty();
+        Optional<String> answer = r.isEmpty() ? Optional.empty() : check.apply(r.get(0));
+        if (answer.isEmpty()) {
+            return answer;
         }
         jdbc.update("""
                 insert into ai_usage (user_id, day, cached) values (?, ?, 1)
                 on conflict (user_id, day) do update set cached = ai_usage.cached + 1""",
                 userId, Date.valueOf(clock.today()));
-        return Optional.of(r.get(0));
+        return answer;
     }
 
     public void store(UUID userId, String key, String reply) {

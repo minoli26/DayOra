@@ -1,14 +1,12 @@
 package com.dayora.cashflow;
 
 import com.dayora.cashflow.CashFlowSettingsService.CashFlowSettingsChanged;
+import com.dayora.common.cache.UserCacheVersions;
 import com.dayora.common.event.EntityChangedEvent;
-import com.dayora.common.time.AppClock;
 import com.dayora.finance.transaction.event.TransactionChangedEvent;
 import com.dayora.insight.rule.Trigger;
 import com.dayora.insight.service.InsightEvents;
 import com.dayora.notification.live.LiveUpdates;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -27,16 +25,14 @@ public class CashFlowCache {
     private static final Set<String> RELEVANT = Set.of("BillInstance", "RecurringItem", "SavingsGoal",
             "GoalContribution", "BillReservation", "Wallet", "UserProfile");
 
-    private final CacheManager caches;
+    private final UserCacheVersions versions;
     private final LiveUpdates live;
     private final InsightEvents insights;
-    private final AppClock clock;
 
-    public CashFlowCache(CacheManager caches, LiveUpdates live, InsightEvents insights, AppClock clock) {
-        this.caches = caches;
+    public CashFlowCache(UserCacheVersions versions, LiveUpdates live, InsightEvents insights) {
+        this.versions = versions;
         this.live = live;
         this.insights = insights;
-        this.clock = clock;
     }
 
     @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -61,10 +57,7 @@ public class CashFlowCache {
     }
 
     private void changed(UUID userId) {
-        Cache cache = caches.getCache(CashFlowService.CACHE);
-        if (cache != null) {
-            cache.evict(userId + ":" + clock.today());
-        }
+        versions.bump(CashFlowService.CACHE, userId);
         live.publish(userId, "SAFE_TO_SPEND", null);
     }
 }

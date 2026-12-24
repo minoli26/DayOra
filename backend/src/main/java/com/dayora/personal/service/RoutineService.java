@@ -125,7 +125,12 @@ public class RoutineService {
         }
         List<RoutineInstance> list = new ArrayList<>();
         for (Routine r : scheduled) {
-            list.add(existing.computeIfAbsent(r.getId(), k -> newInstance(r, d)));
+            RoutineInstance i = existing.get(r.getId());
+            if (i == null) {
+                instances.createIfMissing(userId, r.getId(), d);
+                i = instances.findByRoutineIdAndDate(r.getId(), d).orElseThrow(() -> new NotFoundException("Routine day"));
+            }
+            list.add(i);
         }
         return instanceDtos(list, scheduled);
     }
@@ -163,9 +168,8 @@ public class RoutineService {
         LocalDate today = clock.today();
         int created = 0;
         for (Routine r : routines.findByActiveTrue()) {
-            if (PersonalMath.onDay(r.getDaysMask(), today) && instances.findByRoutineIdAndDate(r.getId(), today).isEmpty()) {
-                newInstance(r, today);
-                created++;
+            if (PersonalMath.onDay(r.getDaysMask(), today)) {
+                created += instances.createIfMissing(r.getUserId(), r.getId(), today);
             }
         }
         return created;
@@ -186,14 +190,6 @@ public class RoutineService {
             }
         }
         return total;
-    }
-
-    private RoutineInstance newInstance(Routine r, LocalDate d) {
-        RoutineInstance i = new RoutineInstance();
-        i.setUserId(r.getUserId());
-        i.setRoutineId(r.getId());
-        i.setDate(d);
-        return instances.save(i);
     }
 
     private void apply(Routine r, RoutineRequest req) {

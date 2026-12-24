@@ -75,7 +75,7 @@ function Row({ t, now, state, pending, onToggle }: { t: TimelineItem; now: numbe
   return (
     <li aria-current={state === 'current' ? 'time' : undefined}
         className={cn('flex items-center gap-3 rounded-xl px-3 py-2', state === 'current' && 'bg-brand/10 ring-1 ring-brand/30',
-          (state === 'past' || state === 'done') && 'opacity-60')}>
+          (state === 'past' || state === 'done') && 'text-muted')}>
       <span className="w-12 shrink-0 text-sm font-semibold tabular-nums">{formatTime(t.item.start)}</span>
       <Dot t={t} />
       <div className="min-w-0 flex-1">
@@ -103,7 +103,7 @@ function DoneButton({ t, small, pending, onClick }: { t: TimelineItem; small?: b
     <button type="button" onClick={onClick} disabled={pending} aria-pressed={t.done}
             aria-label={t.done ? `Mark "${t.item.title}" as not done` : `Mark "${t.item.title}" as done`}
             className={cn('flex shrink-0 items-center justify-center rounded-full border transition-colors', small ? 'h-6 w-6' : 'h-8 w-8',
-              t.done ? 'border-success bg-success text-white' : 'border-border text-muted hover:border-success hover:text-success')}>
+              t.done ? 'border-success bg-success text-white dark:text-slate-950' : 'border-border text-muted hover:border-success hover:text-success')}>
       <Check className="h-4 w-4" aria-hidden />
     </button>
   );

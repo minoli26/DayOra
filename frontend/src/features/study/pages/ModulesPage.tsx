@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/format';
 import { studyApi, studyKeys } from '../api';
 import { ModuleModal } from '../components/ModuleForm';
 import { SemesterForm, SemesterModal } from '../components/SemesterModal';
+import { textTint } from '@/lib/tint';
 
 /** E09-01 / E09-02: the active semester and its modules. */
 export function ModulesPage() {
@@ -57,7 +58,7 @@ export function ModulesPage() {
           {list.map((m) => (
             <Link key={m.id} to={`/study/modules/${m.id}`} className="group">
               <Card className="h-full border-l-4 transition-shadow group-hover:shadow-pop" style={{ borderLeftColor: m.color }}>
-                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: m.color }}>{m.code}</p>
+                <p className="text-xs font-semibold uppercase tracking-wide" style={textTint(m.color)}>{m.code}</p>
                 <h3 className="mt-1 font-semibold leading-snug">{m.name}</h3>
                 <p className="mt-2 text-sm text-muted">{m.credits} credits{m.lecturer ? ` - ${m.lecturer}` : ''}</p>
                 <p className="mt-1 text-xs text-muted">{m.weeklySlots} classes a week ({m.weeklyHours} h)</p>

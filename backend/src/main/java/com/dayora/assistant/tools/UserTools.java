@@ -1,10 +1,8 @@
 package com.dayora.assistant.tools;
 
+import com.dayora.ai.llm.AiUsage;
 import com.dayora.assistant.privacy.PrivacyFilter;
 import com.dayora.common.domain.Money;
-import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.ai.tool.annotation.ToolParam;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -12,12 +10,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 
 /**
  * The tools of one request, bound to one user (E27-03). Records which tools ran and which changes were proposed, so
  * the answer can show its sources and the confirm buttons.
  */
 public class UserTools {
+
+    /** One tool call and a fingerprint of its result. */
+    public record Call(String tool, List<String> args, String result) {
+    }
 
     public record Proposal(String kind, Map<String, Object> payload, String summary) {
     }
@@ -26,6 +30,7 @@ public class UserTools {
     private final UUID userId;
     private final List<String> used = new ArrayList<>();
     private final List<Proposal> proposals = new ArrayList<>();
+    private final List<Call> calls = new ArrayList<>();
     private List<String> names;
 
     UserTools(AssistantToolbox box, UUID userId) {
@@ -39,6 +44,43 @@ public class UserTools {
 
     public List<Proposal> proposals() {
         return List.copyOf(proposals);
+    }
+
+    public List<Call> calls() {
+        return List.copyOf(calls);
+    }
+
+    /**
+     * Runs the same questions again and tells whether every result is still the same, so an answer written from them
+     * is still true (E27-06). Tools that propose a change are never repeated.
+     */
+    public boolean stillTrue(List<Call> earlier) {
+        for (Call c : earlier) {
+            List<String> a = c.args();
+            switch (c.tool()) {
+                case "spending" -> getSpendingSummary(Integer.parseInt(a.get(0)));
+                case "safe-to-spend" -> getSafeToSpend();
+                case "affordability" -> checkAffordability(Double.parseDouble(a.get(0)), a.get(1));
+                case "calendar" -> findFreeTime(a.get(0), Integer.parseInt(a.get(1)), Integer.parseInt(a.get(2)));
+                case "deadlines" -> getUpcomingDeadlines(Integer.parseInt(a.get(0)));
+                default -> {
+                    return false;
+                }
+            }
+            if (!c.equals(calls.get(calls.size() - 1))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String answer(String tool, String result, Object... args) {
+        List<String> a = new ArrayList<>();
+        for (Object o : args) {
+            a.add(o == null ? null : o.toString());
+        }
+        calls.add(new Call(tool, a, AiUsage.key(userId, result)));
+        return out(result);
     }
 
     /** Tool results go to the model: from now on they pass the privacy filter (E27-05). */
@@ -59,13 +101,13 @@ public class UserTools {
     @Tool(description = "Total spending and the biggest categories over the last N days (1-90).")
     public String getSpendingSummary(@ToolParam(description = "Number of days back, 1-90") int days) {
         use("spending");
-        return out(box.spendingSummary(userId, days));
+        return answer("spending", box.spendingSummary(userId, days), days);
     }
 
     @Tool(description = "How much the user can safely spend per day until the next income, after bills and savings.")
     public String getSafeToSpend() {
         use("safe-to-spend");
-        return out(box.safeToSpend(userId));
+        return answer("safe-to-spend", box.safeToSpend(userId));
     }
 
     @Tool(description = "Checks whether the user can afford a purchase now. Always use this for 'can I afford' questions; "
@@ -76,7 +118,8 @@ public class UserTools {
         if (amount <= 0) {
             return "The amount must be more than 0.";
         }
-        return out(box.affordability.check(userId, BigDecimal.valueOf(amount), item).summary());
+        return answer("affordability", box.affordability.check(userId, BigDecimal.valueOf(amount), item).summary(),
+                amount, item);
     }
 
     @Tool(description = "Free time in the user's calendar, between classes, shifts and events.")
@@ -90,13 +133,13 @@ public class UserTools {
         } catch (RuntimeException e) {
             start = null;
         }
-        return out(box.freeTime(userId, start, days, minMinutes));
+        return answer("calendar", box.freeTime(userId, start, days, minMinutes), from, days, minMinutes);
     }
 
     @Tool(description = "Assignments, exams, tasks and bills due in the next N days (1-30).")
     public String getUpcomingDeadlines(@ToolParam(description = "Number of days ahead, 1-30") int days) {
         use("deadlines");
-        return out(box.deadlines(userId, days));
+        return answer("deadlines", box.deadlines(userId, days), days);
     }
 
     @Tool(description = "Proposes recording an expense. Nothing is saved until the user presses Confirm.")

@@ -34,7 +34,7 @@ public class AuthMailer {
         try {
             mailSender.send(msg);
         } catch (RuntimeException e) {
-            log.warn("Could not send password reset email to {} ({}).", to, e.getMessage());
+            log.warn("Could not send a password reset email: {}", e.getMessage());
         }
     }
 }

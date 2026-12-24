@@ -31,7 +31,7 @@ export function HistoryChart({ history }: { history: HistoryPoint[] }) {
       footer={(
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Compare with an area">
           <button type="button" aria-pressed={area === null} onClick={() => setArea(null)}
-            className={cn('rounded-full px-3 py-1 text-xs font-medium ring-1 transition', area === null ? 'bg-brand text-white ring-brand' : 'text-muted ring-border hover:text-fg')}>
+            className={cn('rounded-full px-3 py-1 text-xs font-medium ring-1 transition', area === null ? 'bg-brand text-brand-fg ring-brand' : 'text-muted ring-border hover:text-fg')}>
             Overall only
           </button>
           {ORDER.map((d) => (

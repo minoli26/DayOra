@@ -25,7 +25,7 @@ flowchart TB
         auth[auth]
         fin[finance: transaction, budget, recurring, savings, shared, report]
         notif[notification]
-        later[study, work, personal, calendar, insight, ai - later sprints]
+        later[study, work, personal, calendar, insight, planner, balance, assistant, ai]
         events((Spring application events))
         jobs[Spring Scheduler jobs]
         fin --> events --> notif
@@ -62,7 +62,8 @@ flowchart LR
     end
 ```
 
-AWS deployment (EC2 / Elastic Beanstalk, RDS, S3, HTTPS) is backlog item E00-12 in Sprint 4.
+AWS (ECS Fargate, RDS, ElastiCache, S3) is described in [deploy/aws/README.md](../../deploy/aws/README.md). The
+templates are ready but have not been deployed yet.
 
 ## Module rules
 

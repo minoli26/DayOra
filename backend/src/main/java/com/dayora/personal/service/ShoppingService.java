@@ -93,7 +93,7 @@ public class ShoppingService {
     /** Marks the item bought and, unless the user opts out, records an expense in Food or Shopping. */
     @Transactional
     public ItemDto buy(UUID userId, UUID id, BuyRequest req) {
-        ShoppingItem i = require(userId, id);
+        ShoppingItem i = lock(userId, id);
         if (i.isBought()) {
             throw new BadRequestException("ALREADY_BOUGHT", "This item is already marked as bought.");
         }
@@ -117,7 +117,7 @@ public class ShoppingService {
     /** Puts the item back on the list and deletes the expense it created. */
     @Transactional
     public ItemDto unbuy(UUID userId, UUID id) {
-        ShoppingItem i = require(userId, id);
+        ShoppingItem i = lock(userId, id);
         if (i.getTransactionId() != null) {
             try {
                 transactions.delete(userId, i.getTransactionId());
@@ -171,6 +171,10 @@ public class ShoppingService {
 
     private ShoppingItem require(UUID userId, UUID id) {
         return items.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Shopping item"));
+    }
+
+    private ShoppingItem lock(UUID userId, UUID id) {
+        return items.lockByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Shopping item"));
     }
 
     private static ItemDto dto(ShoppingItem i) {

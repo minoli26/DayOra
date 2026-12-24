@@ -3,6 +3,7 @@ package com.dayora.auth.service;
 import com.dayora.auth.domain.User;
 import com.dayora.common.config.DayoraProperties;
 import com.dayora.common.security.AuthPrincipal;
+import com.dayora.common.security.RevokedSessions;
 import com.dayora.common.security.TokenAuthenticator;
 import com.dayora.common.time.AppClock;
 import io.jsonwebtoken.Claims;
@@ -28,8 +29,9 @@ public class JwtService implements TokenAuthenticator {
     private final SecretKey key;
     private final Duration accessTtl;
     private final AppClock clock;
+    private final RevokedSessions revoked;
 
-    public JwtService(DayoraProperties props, AppClock clock) {
+    public JwtService(DayoraProperties props, AppClock clock, RevokedSessions revoked) {
         byte[] secret = props.jwt().secret().getBytes(StandardCharsets.UTF_8);
         if (secret.length < 32) {
             throw new IllegalStateException("dayora.jwt.secret must be at least 32 bytes");
@@ -37,15 +39,17 @@ public class JwtService implements TokenAuthenticator {
         this.key = Keys.hmacShaKeyFor(secret);
         this.accessTtl = Duration.ofMinutes(props.jwt().accessTokenMinutes());
         this.clock = clock;
+        this.revoked = revoked;
     }
 
-    public String issueAccessToken(User user) {
+    public String issueAccessToken(User user, UUID sessionId) {
         Instant now = clock.now();
         return Jwts.builder()
                 .issuer(ISSUER)
                 .subject(user.getId().toString())
                 .claim("email", user.getEmail())
                 .claim("role", user.getRole().name())
+                .claim("sid", sessionId.toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(accessTtl)))
                 .signWith(key)
@@ -66,8 +70,13 @@ public class JwtService implements TokenAuthenticator {
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
+            String sid = claims.get("sid", String.class);
+            UUID session = sid == null ? null : UUID.fromString(sid);
+            if (session != null && revoked.contains(session)) {
+                return Optional.empty();
+            }
             return Optional.of(new AuthPrincipal(UUID.fromString(claims.getSubject()),
-                    claims.get("email", String.class), claims.get("role", String.class)));
+                    claims.get("email", String.class), claims.get("role", String.class), session));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }

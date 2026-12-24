@@ -2,6 +2,7 @@ package com.dayora.account;
 
 import com.dayora.auth.domain.User;
 import com.dayora.auth.repository.UserRepository;
+import com.dayora.auth.service.SessionService;
 import com.dayora.common.exception.BadRequestException;
 import com.dayora.common.exception.NotFoundException;
 import com.dayora.common.security.limit.LoginGuard;
@@ -33,15 +34,17 @@ public class AccountService {
     private final JdbcTemplate jdbc;
     private final CacheManager caches;
     private final ApplicationEventPublisher events;
+    private final SessionService sessions;
 
     public AccountService(UserRepository users, PasswordEncoder passwords, LoginGuard guard, JdbcTemplate jdbc,
-                          CacheManager caches, ApplicationEventPublisher events) {
+                          CacheManager caches, ApplicationEventPublisher events, SessionService sessions) {
         this.users = users;
         this.passwords = passwords;
         this.guard = guard;
         this.jdbc = jdbc;
         this.caches = caches;
         this.events = events;
+        this.sessions = sessions;
     }
 
     /** Published in the transaction; the files are removed after it was committed. */
@@ -56,6 +59,15 @@ public class AccountService {
             throw new BadRequestException("WRONG_PASSWORD", "The password is not correct");
         }
         guard.succeeded(user.getEmail(), address);
+        remove(user);
+    }
+
+    /** Removes the account and everything in it. The caller has checked that this is allowed. */
+    @Transactional
+    public void remove(User user) {
+        UUID userId = user.getId();
+        sessions.endAll(userId, null);
+        users.flush();
 
         // groups in which nobody else has an account
         jdbc.update("""

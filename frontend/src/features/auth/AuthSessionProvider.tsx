@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { setRefreshHandler } from '@/lib/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
-import { msUntilRefresh, refreshSession } from './session';
+import { followSession, msUntilRefresh, refreshSession } from './session';
 
 /**
  * Keeps the user logged in (E01-05): registers the 401 refresh handler and refreshes the access token
@@ -17,6 +17,8 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     setRefreshHandler(refreshSession);
     return () => setRefreshHandler(null);
   }, []);
+
+  useEffect(() => followSession(), []);
 
   useEffect(() => {
     const wait = msUntilRefresh(expiresAt);

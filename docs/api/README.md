@@ -1,14 +1,17 @@
 # DayOra API documentation (E30-07)
 
-The REST API is documented with OpenAPI 3 (springdoc). With the stack running:
+The REST API is documented with OpenAPI 3 (springdoc). With the container running (development profile
+only; it is switched off in production):
 
-- Interactive documentation: <http://localhost:8080/swagger-ui.html>
-- Machine-readable specification: <http://localhost:8080/v3/api-docs>
+- Interactive documentation: <http://localhost:8091/swagger-ui.html>
+- Machine-readable specification: <http://localhost:8091/v3/api-docs>
 - A copy of the specification is kept in [`openapi.json`](openapi.json); refresh it after API changes with
-  `curl -s http://localhost:8080/v3/api-docs | python -m json.tool > docs/api/openapi.json`.
+  `curl -s http://localhost:8091/v3/api-docs | python -m json.tool > docs/api/openapi.json`.
 
 All endpoints except `/api/auth/**` and `/api/health` need `Authorization: Bearer <access token>` from
 `POST /api/auth/login`. Errors follow the format in [`../api-standards.md`](../api-standards.md).
+
+Every endpoint with its page, service and tables: [API matrix](../audit/api-matrix.md).
 
 ## Sprint 4 endpoints
 
@@ -19,4 +22,4 @@ All endpoints except `/api/auth/**` and `/api/health` need `Authorization: Beare
 | E24 Study planner | `GET /api/planner`, `POST /api/planner/generate`, `POST /api/planner/replan`, `POST /api/planner/accept`, `PUT /api/planner/blocks/{id}`, `PUT /api/planner/blocks/{id}/lock`, `DELETE /api/planner/blocks/{id}`, `GET`/`PUT /api/planner/settings` |
 | E25 Time & money | `GET /api/time-money`, `POST /api/time-money/reserve` |
 | E26 Life balance | `GET /api/life-balance`, `PUT /api/life-balance/weights` |
-| E27 Assistant | `GET /api/assistant`, `POST /api/assistant/chat`, `POST /api/assistant/actions/{id}/confirm`, `POST /api/assistant/actions/{id}/cancel`, `DELETE /api/assistant` |
+| E27 Assistant | `GET /api/assistant`, `POST /api/assistant/chat`, `POST /api/assistant/chat/stream` (Server-Sent Events: `text`, `done`, `error`), `POST /api/assistant/actions/{id}/confirm`, `POST /api/assistant/actions/{id}/cancel`, `DELETE /api/assistant` |

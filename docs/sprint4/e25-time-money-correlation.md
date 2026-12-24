@@ -14,8 +14,8 @@ stored: the analysis is computed on request from the calendar and the expenses).
 
 **Demo data:** `TimeMoneySeedContributor` puts the busy weeks of the demo (already more expensive in the finance seed)
 into the calendar as group-project evenings and late-night deadline crunches, with the delivered dinners, late rides
-and printing they cost. On the seeded demo: delivered dinners r = 0.45 (p < 0.001), the model beats the baseline on the
-hold-out weeks (MAE Rs. 3,662 vs Rs. 3,917), and a heavy-week warning "Rs. 3,350 more" appears for the coming busy
+and printing they cost. On the seeded demo: delivered dinners r = 0.45 (p < 0.001), the model beats the baseline on
+some days and not on others (see `docs/evaluation/ml-evaluation.md`; the page says which), and a heavy-week warning "Rs. 3,350 more" appears for the coming busy
 week.
 
 **API:** `GET /api/time-money` (today, next days, weeks, correlations, model with evaluation, heavy week);

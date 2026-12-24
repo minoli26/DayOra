@@ -11,7 +11,7 @@
     --border: 228 232 240;
     --fg: 15 23 42;
     --muted: 91 103 122;
-    --brand: 15 118 110;       /* teal 700 */
+    --brand: 13 108 101;       /* a little deeper than teal 700: readable on its own light tint */
     --brand-2: 79 70 229;      /* indigo 600 - gradient partner */
     --brand-fg: 255 255 255;
     --brand-soft: 204 251 241;
@@ -111,6 +111,11 @@
   }
 }
 
+/* The coloured mark already shows which series it is; the name uses the normal text colour. */
+.recharts-legend-item-text {
+  color: rgb(var(--fg)) !important;
+}
+
 /* FullCalendar inherits the theme. Its own toolbar is replaced by the one in CalendarPage. */
 .fc {
   --fc-border-color: rgb(var(--border) / 0.7);
@@ -200,7 +205,6 @@
 .cal-item-time {
   overflow: hidden;
   font-size: 0.72rem;
-  opacity: 0.8;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

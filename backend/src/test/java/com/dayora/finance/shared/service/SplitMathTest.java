@@ -48,6 +48,29 @@ class SplitMathTest {
     }
 
     @Test
+    void percentSplitOfATinyAmountNeverGivesANegativeShare() {
+        Map<UUID, BigDecimal> pct = new LinkedHashMap<>();
+        pct.put(a, new BigDecimal("33"));
+        pct.put(b, new BigDecimal("33"));
+        pct.put(c, new BigDecimal("33"));
+        pct.put(UUID.randomUUID(), new BigDecimal("1"));
+        for (String total : List.of("0.01", "0.02", "0.05", "10.01")) {
+            Map<UUID, BigDecimal> split = SplitMath.byPercent(new BigDecimal(total), pct);
+            assertThat(split.values()).as(total).allMatch(v -> v.signum() >= 0);
+            assertThat(split.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo(total);
+        }
+    }
+
+    @Test
+    void somebodyWithZeroPercentPaysNothing() {
+        Map<UUID, BigDecimal> pct = new LinkedHashMap<>();
+        pct.put(a, BigDecimal.ZERO);
+        pct.put(b, new BigDecimal("33.33"));
+        pct.put(c, new BigDecimal("66.67"));
+        assertThat(SplitMath.byPercent(new BigDecimal("0.10"), pct).get(a)).isEqualByComparingTo("0");
+    }
+
+    @Test
     void simplifyMatchesDebtorsWithCreditors() {
         // a paid 3000 for 3 people; b paid 600 for 3 people -> a +1800, b -400, c -1200 (+ rounding)
         Map<UUID, BigDecimal> net = new LinkedHashMap<>();

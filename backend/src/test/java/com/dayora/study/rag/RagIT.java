@@ -7,11 +7,15 @@ import com.dayora.support.TestUsers.TestUser;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.LocalDate;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +41,10 @@ class RagIT extends AbstractIntegrationTest {
 
     @MockitoBean
     StorageService storage;
+    @Autowired
+    EmbeddingModel embeddings;
+    @Autowired
+    JdbcTemplate jdbc;
 
     private TestUser user;
     private String moduleId;
@@ -69,6 +77,31 @@ class RagIT extends AbstractIntegrationTest {
         JsonNode info = call(user, post("/api/materials/" + id + "/index"), null, 200);
         assertThat(info.get("status").asText()).isEqualTo("READY");
         return id;
+    }
+
+    /** The nearest-neighbour index covers all users: many closer notes of other people must not push mine out. */
+    @Test
+    void notesOfOthersDoNotHideMine() throws Exception {
+        addMaterial("users/" + user.id() + "/materials/mine.pdf", RagFixtures.pdf(RagFixtures.NORMALISATION));
+        String question = "What is a foreign key?";
+        StringBuilder v = new StringBuilder("[");
+        for (float f : embeddings.embed(question)) {
+            v.append(v.length() > 1 ? "," : "").append(f);
+        }
+        TestUser other = TestUsers.register(mvc);
+        String sem = call(other, post("/api/semesters"), Map.of("name", "S1", "startDate", LocalDate.now().toString(),
+                "endDate", LocalDate.now().plusWeeks(10).toString()), 201).get("id").asText();
+        UUID module = UUID.fromString(call(other, post("/api/modules"), Map.of("semesterId", sem, "code", "X1", "name",
+                "X", "credits", 3), 201).get("id").asText());
+        jdbc.update("""
+                with l as (insert into lecture_materials (user_id, module_id, title, kind, file_key, file_name, content_type, size_bytes)
+                           values (?, ?, 'Other', 'PDF', ?, 'x.pdf', 'application/pdf', 1) returning id)
+                insert into document_chunks (user_id, material_id, module_id, seq, page_from, page_to, content, token_count, embedding)
+                select ?, l.id, ?, n, 1, 1, 'foreign key', 2, ?::vector from l, generate_series(1, 4000) n""",
+                other.id(), module, "users/" + other.id() + "/x", other.id(), module, v.append("]").toString());
+        jdbc.execute("analyze document_chunks");
+        JsonNode answer = call(user, post("/api/notes/ask"), Map.of("question", question), 200);
+        assertThat(answer.get("found").asBoolean()).isTrue();
     }
 
     @Test

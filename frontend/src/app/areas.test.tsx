@@ -1,6 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
-import { renderWithProviders } from '@/test/utils';
+import { mockFetch, renderWithProviders } from '@/test/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { AppLayout } from './AppLayout';
 import { AreaPage } from '@/pages/AreaPage';
@@ -50,6 +50,19 @@ describe('areas', () => {
     expect(nav.queryByRole('link', { name: 'Tasks' })).not.toBeInTheDocument();
     // Workload covers every area, so it sits under Today
     expect(nav.getByRole('link', { name: 'Workload' })).toBeInTheDocument();
+  });
+
+  it('the light/dark button also saves the choice in the profile, so it is still there after a refresh', async () => {
+    login();
+    const calls = mockFetch((url, init) => (url.includes('/api/me/profile')
+      ? [200, { ...useAuthStore.getState().user, profile: { onboardingCompleted: true, ...JSON.parse(String(init?.body)) } }] : [200, []]));
+    renderShell('/');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
+    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument();
+    await waitFor(() => expect(useAuthStore.getState().user?.profile?.theme).toBe('DARK'));
+    expect(calls).toHaveBeenCalledWith(expect.stringContaining('/api/me/profile'), expect.objectContaining({ method: 'PUT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }));
+    await waitFor(() => expect(useAuthStore.getState().user?.profile?.theme).toBe('LIGHT'));
   });
 
   it('expands the area you are in', () => {

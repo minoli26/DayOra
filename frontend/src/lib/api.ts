@@ -38,6 +38,8 @@ export interface RequestOptions {
   /** Do not attach the access token (public endpoints). */
   anonymous?: boolean;
   signal?: AbortSignal;
+  /** Expected content type of the answer; JSON when left out. */
+  accept?: string;
 }
 
 /**
@@ -84,7 +86,7 @@ export function buildUrl(path: string, query?: Query): string {
 }
 
 async function send(path: string, opts: RequestOptions): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: opts.accept ?? 'application/json' };
   // FormData (file uploads) sets its own multipart Content-Type with the boundary.
   const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData;
   if (opts.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';

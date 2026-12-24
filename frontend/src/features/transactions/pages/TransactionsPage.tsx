@@ -139,7 +139,7 @@ export function TransactionsPage() {
 
       <TransactionForm open={form.open} transaction={form.tx} defaultType={form.type} onClose={() => setForm({ open: false })} />
       <ConfirmDialog open={Boolean(deleting)} title="Delete transaction?"
-                     message={`This removes ${deleting ? formatLKR(deleting.amount) : ''} and updates your balance and budgets.`}
+                     message={`This removes ${deleting ? formatLKR(deleting.amount) : ''} and updates your balance and budgets. If it paid a bill, that bill becomes unpaid again.`}
                      loading={remove.isPending} onCancel={() => setDeleting(null)} onConfirm={() => deleting && remove.mutate(deleting.id)} />
       <ReceiptModal transaction={receiptFor} onClose={() => setReceiptFor(null)} />
     </div>

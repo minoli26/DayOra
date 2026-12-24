@@ -7,6 +7,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, ErrorBanner, Spinner, Tabs
 import { DAYS, hhmm, SLOT_TYPE_LABEL, studyApi, studyKeys, type Slot } from '../api';
 import { ModuleModal } from '../components/ModuleForm';
 import { SlotModal } from '../components/SlotModal';
+import { solidTint } from '@/lib/tint';
 
 const TONE = { neutral: 'neutral', success: 'success', warning: 'warning', danger: 'danger' } as const;
 
@@ -30,8 +31,8 @@ export function ModuleDetailPage() {
   return (
     <div>
       <Link to="/study" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-fg"><ArrowLeft className="h-4 w-4" /> Modules</Link>
-      <div className="mb-6 overflow-hidden rounded-3xl p-6 text-white shadow-pop" style={{ background: `linear-gradient(135deg, ${m.color}, #1e1b4b)` }}>
-        <p className="text-sm font-semibold uppercase tracking-wider opacity-80">{m.code} - {semester.name}</p>
+      <div className="mb-6 overflow-hidden rounded-3xl p-6 text-white shadow-pop" style={{ background: `linear-gradient(135deg, ${solidTint(m.color)}, #1e1b4b)` }}>
+        <p className="text-sm font-semibold uppercase tracking-wider">{m.code} - {semester.name}</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{m.name}</h1>
         <p className="mt-2 text-sm opacity-90">{m.credits} credits{m.lecturer ? ` - ${m.lecturer}` : ''} - {m.weeklyHours} h of class a week</p>
         <Button variant="secondary" size="sm" className="mt-4" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setEditing(true)}>Edit module</Button>

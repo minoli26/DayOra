@@ -34,7 +34,8 @@ sh scripts/restore.sh <file> --replace   # replaces the live database, keeps the
 ```
 
 A daily backup with cron: `0 2 * * * sh /path/to/dayora/scripts/backup.sh`. Copy the files to another machine as well.
-Uploaded files are not part of the database backup; in production S3 versioning protects them.
+Uploaded files are not part of the database backup; in production S3 keeps deleted and
+replaced files for 30 days (versioning in `deploy/aws/app.yml`).
 
 **Production (AWS RDS):** `deploy/rds-postgres.yml` creates the database with automated backups (14 days, any second
 can be restored), encryption and deletion protection. To restore:
@@ -44,8 +45,8 @@ can be restored), encryption and deletion protection. To restore:
 3. Set `DB_URL` of the backend to the new endpoint and restart it.
 4. Delete the old instance only when the app works; it leaves a last snapshot.
 
-Repeat the restore test every three months. Last test: 19 December 2026 with the Docker stack, both `--check`
-(75 tables, 1,605 rows, all equal to the live database) and `--replace`. The RDS steps have not been run yet,
+Repeat the restore test every three months. Last test: 24 December 2026 with the Docker stack, both `--check`
+(90 tables, 1,793 rows, all equal to the live database) and `--replace` after deleting data: every table was identical. The RDS steps have not been run yet,
 because there is no AWS environment so far.
 
 ## Load test
@@ -54,6 +55,8 @@ because there is no AWS environment so far.
 RATE_LIMIT_REQUESTS=100000 docker compose up -d      # all virtual users share the demo account
 node scripts/load-test.mjs 20 40                     # users, seconds
 ```
+
+Newer results, also with a million transactions: [performance report](../audit/performance-report.md).
 
 Result on 19 December 2026 (laptop, Docker stack, demo data, 20 users for 40 s, no failed requests):
 

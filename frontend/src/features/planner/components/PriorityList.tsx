@@ -3,6 +3,7 @@ import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, EmptyState } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { daysLeftText, hours, RISK_LABEL, RISK_TONE, type PlanItem } from '../api';
+import { textTint } from '@/lib/tint';
 
 const PARTS = [
   { key: 'urgency', label: 'Urgency', weight: 40 },
@@ -28,14 +29,14 @@ export function PriorityList({ items }: { items: PlanItem[] }) {
             return (
               <li key={i.id} className="rounded-2xl border border-border/70 bg-surface p-4 transition hover:border-emerald-400/60 hover:shadow-sm">
                 <div className="flex items-start gap-3">
-                  <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                  <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-700 text-white shadow-sm">
                     <span className="text-lg font-extrabold">{Math.round(i.priority.score)}</span>
                     <span className="absolute -left-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-fg text-[10px] font-bold text-bg">{n + 1}</span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{i.title}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                      <span className="inline-flex items-center gap-1 font-semibold" style={{ color: i.color ?? undefined }}>
+                      <span className="inline-flex items-center gap-1 font-semibold" style={textTint(i.color)}>
                         {i.kind === 'EXAM' ? <GraduationCap className="h-3.5 w-3.5" aria-hidden /> : <BookOpen className="h-3.5 w-3.5" aria-hidden />}{i.moduleCode}
                       </span>
                       <span>{i.kind === 'EXAM' ? 'Exam' : 'Due'} {formatDate(i.deadline, { weekday: 'short', day: 'numeric', month: 'short' })}</span>

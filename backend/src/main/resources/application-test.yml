@@ -16,6 +16,9 @@ springdoc:
     enabled: true
 
 dayora:
+  jobs:
+    # tests run this job themselves
+    deleted-files: "-"
   rate-limit:
     # every test comes from the same address
     requests-per-minute: 100000

@@ -43,7 +43,7 @@ export function ClockPage() {
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 to-indigo-700 p-6 text-center text-white shadow-glow sm:p-10">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" aria-hidden />
         <p className="relative text-6xl font-extrabold tabular-nums tracking-tight sm:text-8xl" role="timer" aria-label="Current time">
-          {formatTime(date)}<span className="ml-2 align-baseline text-2xl font-semibold text-white/80 sm:text-4xl">{String(date.getSeconds()).padStart(2, '0')}</span>
+          {formatTime(date)}<span className="ml-2 align-baseline text-2xl font-semibold text-white/90 sm:text-4xl">{String(date.getSeconds()).padStart(2, '0')}</span>
         </p>
         <p className="relative mt-2 text-white/90">{date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
         {next && (

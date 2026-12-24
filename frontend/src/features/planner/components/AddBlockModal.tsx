@@ -4,6 +4,7 @@ import { Button, ErrorBanner, Modal, Segmented } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { formatDate, formatTime } from '@/lib/format';
 import { daysLeftText, type PlanItem } from '../api';
+import { solidTint } from '@/lib/tint';
 
 const LENGTHS = [30, 45, 60, 90, 120] as const;
 
@@ -54,7 +55,7 @@ export function AddBlockModal({ start, end, items, defaultMinutes, onClose, onAd
                     <button type="button" aria-pressed={on} onClick={() => setItemId(i.id)}
                             className={cn('flex w-full items-center gap-3 rounded-xl border p-3 text-left transition',
                               on ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500' : 'border-border hover:border-emerald-400')}>
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white" style={{ background: i.color ?? '#10b981' }}>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white" style={{ background: solidTint(i.color ?? '#10b981') }}>
                         <Icon className="h-4 w-4" aria-hidden />
                       </span>
                       <span className="min-w-0 flex-1">

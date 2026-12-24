@@ -152,8 +152,9 @@ function ChangePasswordCard() {
                onChange={(e) => setNext(e.target.value)} error={errors.next} hint="At least 8 characters" />
         <div className="flex items-center gap-3 sm:col-span-2">
           <Button type="submit" variant="secondary" loading={mutation.isPending}>Update password</Button>
-          {done && <span className="text-sm text-success">Password updated</span>}
+          {done && <span role="status" className="text-sm text-success">Password updated. Other devices are signed out.</span>}
         </div>
+        {mutation.isError && !errors.current && <div className="sm:col-span-2"><ErrorBanner error={mutation.error} /></div>}
       </form>
     </Card>
   );

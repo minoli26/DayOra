@@ -1,7 +1,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders, mockFetch } from '@/test/utils';
-import { countdown, type Assignment } from './api';
+import { countdown, type Assignment, type Exam } from './api';
+import { ExamCard } from './components/ExamCard';
 import { AssignmentCard } from './components/AssignmentCard';
 import { DeadlinesWidget } from './widgets/DeadlinesWidget';
 
@@ -62,5 +63,16 @@ describe('assignments and exams', () => {
     expect(await screen.findByText('Report')).toBeInTheDocument();
     expect(screen.getByText('Exam: Final')).toBeInTheDocument();
     expect(screen.getByText(/50% done/)).toBeInTheDocument();
+  });
+});
+
+describe('exam topics', () => {
+  it('removes a topic', async () => {
+    const exam = { id: 'e1', title: 'Final', examType: 'FINAL', module: { id: 'm', code: 'SE2020', name: 'x', color: '#6366f1' }, startsAt: inHours(48),
+      durationMinutes: 120, weight: 60, topicsTotal: 1, topicsCovered: 0, readiness: 0, topics: [{ id: 't1', title: 'Tpyo', covered: false }] } as unknown as Exam;
+    const fetch = mockFetch(() => [200, { ...exam, topics: [] }]);
+    renderWithProviders(<ExamCard exam={exam} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove topic Tpyo' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/exam-topics/t1', expect.objectContaining({ method: 'DELETE' })));
   });
 });

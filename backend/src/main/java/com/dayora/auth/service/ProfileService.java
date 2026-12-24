@@ -8,12 +8,10 @@ import com.dayora.auth.dto.AuthDtos.OnboardingRequest;
 import com.dayora.auth.dto.AuthDtos.ProfileDto;
 import com.dayora.auth.dto.AuthDtos.UpdateProfileRequest;
 import com.dayora.auth.dto.AuthDtos.UserDto;
-import com.dayora.auth.repository.RefreshTokenRepository;
 import com.dayora.auth.repository.UserProfileRepository;
 import com.dayora.auth.repository.UserRepository;
 import com.dayora.common.exception.BadRequestException;
 import com.dayora.common.exception.NotFoundException;
-import com.dayora.common.time.AppClock;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,17 +26,15 @@ public class ProfileService {
 
     private final UserRepository users;
     private final UserProfileRepository profiles;
-    private final RefreshTokenRepository refreshTokens;
+    private final SessionService sessions;
     private final PasswordEncoder passwordEncoder;
-    private final AppClock clock;
 
-    public ProfileService(UserRepository users, UserProfileRepository profiles, RefreshTokenRepository refreshTokens,
-                          PasswordEncoder passwordEncoder, AppClock clock) {
+    public ProfileService(UserRepository users, UserProfileRepository profiles, SessionService sessions,
+                          PasswordEncoder passwordEncoder) {
         this.users = users;
         this.profiles = profiles;
-        this.refreshTokens = refreshTokens;
+        this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
-        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -85,13 +81,13 @@ public class ProfileService {
 
     /** Requires the current password; signs out every other session afterwards. */
     @Transactional
-    public void changePassword(UUID userId, ChangePasswordRequest req) {
+    public void changePassword(UUID userId, UUID currentSession, ChangePasswordRequest req) {
         User u = user(userId);
         if (!passwordEncoder.matches(req.currentPassword(), u.getPasswordHash())) {
             throw new BadRequestException("WRONG_PASSWORD", "Current password is incorrect");
         }
         u.setPasswordHash(passwordEncoder.encode(req.newPassword()));
-        refreshTokens.revokeAllForUser(userId, clock.now());
+        sessions.endAll(userId, currentSession);
     }
 
     @Transactional(readOnly = true)

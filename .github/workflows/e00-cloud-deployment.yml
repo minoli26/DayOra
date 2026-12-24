@@ -91,7 +91,11 @@ jobs:
               DatabaseSecretArn=${{ vars.AWS_DB_SECRET_ARN }} \
               CertificateArn=${{ vars.AWS_CERTIFICATE_ARN }} \
               DomainName=${{ vars.AWS_DOMAIN_NAME }} \
-              AnthropicSecretArn=${{ vars.AWS_ANTHROPIC_SECRET_ARN }}
+              AnthropicSecretArn=${{ vars.AWS_ANTHROPIC_SECRET_ARN }} \
+              MailHost=${{ vars.AWS_MAIL_HOST }} \
+              MailPort=${{ vars.AWS_MAIL_PORT || '587' }} \
+              "MailFrom=${{ vars.AWS_MAIL_FROM }}" \
+              MailSecretArn=${{ vars.AWS_MAIL_SECRET_ARN }}
       - name: Smoke test
         run: |
           url=$(aws cloudformation describe-stacks --stack-name "$STACK" \

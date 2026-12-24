@@ -11,20 +11,23 @@ export function AssistantPage() {
   const { data, isLoading, error } = useQuery({ queryKey: assistantKey, queryFn: assistantApi.conversation });
   const [text, setText] = useState('');
   const [pending, setPending] = useState<string | null>(null);
+  const [partial, setPartial] = useState('');
   const end = useRef<HTMLDivElement>(null);
 
   const chat = useMutation({
-    mutationFn: assistantApi.chat,
-    onMutate: (m) => setPending(m),
+    mutationFn: (m: string) => assistantApi.stream(m, setPartial),
+    onMutate: (m) => { setPending(m); setPartial(''); },
     onSuccess: (r, m) => qc.setQueryData<Conversation>(assistantKey, (old) => old && ({
       ...old, usage: r.usage,
       messages: [...old.messages, { id: `u-${r.reply.id}`, role: 'USER', content: m, source: null, tools: [], createdAt: r.reply.createdAt, actions: [] }, r.reply],
     })),
-    onSettled: () => setPending(null),
+    // the question is saved on the server, and an interrupted answer may be too
+    onError: () => qc.invalidateQueries({ queryKey: assistantKey }),
+    onSettled: () => { setPending(null); setPartial(''); },
   });
   const clear = useMutation({ mutationFn: assistantApi.clear, onSuccess: () => qc.invalidateQueries({ queryKey: assistantKey }) });
 
-  useEffect(() => { end.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' }); }, [data?.messages.length, pending]);
+  useEffect(() => { end.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' }); }, [data?.messages.length, pending, partial]);
 
   const send = (m: string) => {
     const t = m.trim();
@@ -50,12 +53,12 @@ export function AssistantPage() {
       {data && (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
           <section aria-label="Conversation" className="card flex h-[calc(100vh-15rem)] min-h-[480px] flex-col overflow-hidden p-0">
-            <div className="flex items-center justify-between gap-3 border-b border-border bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-3 text-white">
+            <div className="flex items-center justify-between gap-3 border-b border-border bg-gradient-to-r from-indigo-600 via-violet-700 to-fuchsia-700 px-5 py-3 text-white">
               <div className="flex items-center gap-3">
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/15"><Bot className="h-5 w-5" aria-hidden /></div>
                 <div>
                   <p className="font-semibold leading-tight">DayOra assistant</p>
-                  <p className="text-xs text-white/80">{data.usage.aiEnabled ? `${data.usage.used} of ${data.usage.limit} AI answers used today` : 'Quick answers from your own data'}</p>
+                  <p className="text-xs text-white/90">{data.usage.aiEnabled ? `${data.usage.used} of ${data.usage.limit} AI answers used today` : 'Quick answers from your own data'}</p>
                 </div>
               </div>
               {data.messages.length > 0 && (
@@ -80,7 +83,9 @@ export function AssistantPage() {
               {pending && (
                 <>
                   <Bubble m={{ id: 'pending', role: 'USER', content: pending, source: null, tools: [], createdAt: '', actions: [] }} />
-                  <div className="flex items-center gap-2 text-sm text-muted" role="status"><span className="flex gap-1"><Dot /><Dot d="150ms" /><Dot d="300ms" /></span>Thinking…</div>
+                  {/* read out once, when it is complete */}
+                  {partial && <div aria-hidden><Bubble m={{ id: 'partial', role: 'ASSISTANT', content: partial, source: null, tools: [], createdAt: '', actions: [] }} /></div>}
+                  <div className="flex items-center gap-2 text-sm text-muted" role="status"><span className="flex gap-1"><Dot /><Dot d="150ms" /><Dot d="300ms" /></span>{partial ? 'Writing…' : 'Thinking…'}</div>
                 </>
               )}
               {chat.error && <ErrorBanner error={chat.error} />}

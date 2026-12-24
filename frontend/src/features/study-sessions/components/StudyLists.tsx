@@ -8,6 +8,7 @@ import { minutesLabel, studySessionApi, type StudyLog, type StudySession } from 
 import { usePomodoro } from '../pomodoro';
 import { LogModal } from './LogModal';
 import { SessionModal } from './SessionModal';
+import { textTint } from '@/lib/tint';
 
 const STATUS_TONE = { PLANNED: 'brand', DONE: 'success', SKIPPED: 'neutral' } as const;
 
@@ -33,7 +34,7 @@ export function SessionPlan({ onStartTimer }: { onStartTimer?: () => void }) {
             <li key={s.id}>
               <Card className="flex flex-wrap items-center gap-3 border-l-4 p-4" style={{ borderLeftColor: s.module?.color }}>
                 <div className="min-w-0 flex-1 basis-full sm:basis-0">
-                  <p className="font-medium">{s.title} <span className="text-xs" style={{ color: s.module?.color }}>{s.module?.code}</span></p>
+                  <p className="font-medium">{s.title} <span className="text-xs" style={textTint(s.module?.color)}>{s.module?.code}</span></p>
                   <p className="text-xs text-muted">{formatDate(s.plannedStart, { weekday: 'short', day: 'numeric', month: 'short' })} {formatTime(s.plannedStart)} - {formatTime(s.plannedEnd)} ({minutesLabel(s.plannedMinutes)}){s.loggedMinutes > 0 && ` - studied ${minutesLabel(s.loggedMinutes)}`}</p>
                 </div>
                 <Badge tone={STATUS_TONE[s.status]}>{s.status === 'PLANNED' ? 'Planned' : s.status === 'DONE' ? 'Done' : 'Skipped'}</Badge>

@@ -1,5 +1,6 @@
 package com.dayora.demo;
 
+import com.dayora.account.AccountService;
 import com.dayora.auth.dto.AuthDtos.RegisterRequest;
 import com.dayora.auth.repository.UserProfileRepository;
 import com.dayora.auth.repository.UserRepository;
@@ -16,7 +17,7 @@ import java.util.UUID;
 
 /**
  * Creates (or re-creates) the demo account with several months of realistic data (E00-11). Resetting deletes the
- * demo user - every table cascades on {@code users.id} - and registers it again, so the normal sign-up flow
+ * demo user the same way as any account and registers it again, so the normal sign-up flow
  * prepares the wallet and default categories before the contributors run.
  */
 @Service
@@ -32,14 +33,16 @@ public class DemoSeeder {
     private final UserRepository users;
     private final UserProfileRepository profiles;
     private final AuthService auth;
+    private final AccountService accounts;
     private final List<SeedContributor> contributors;
     private final AppClock clock;
 
     public DemoSeeder(UserRepository users, UserProfileRepository profiles, AuthService auth,
-                      List<SeedContributor> contributors, AppClock clock) {
+                      AccountService accounts, List<SeedContributor> contributors, AppClock clock) {
         this.users = users;
         this.profiles = profiles;
         this.auth = auth;
+        this.accounts = accounts;
         this.contributors = contributors.stream().sorted(Comparator.comparingInt(SeedContributor::order)).toList();
         this.clock = clock;
     }
@@ -49,10 +52,7 @@ public class DemoSeeder {
 
     @Transactional
     public SeedResult reset() {
-        users.findByEmailIgnoreCase(EMAIL).ifPresent(u -> {
-            users.delete(u);
-            users.flush();
-        });
+        users.findByEmailIgnoreCase(EMAIL).ifPresent(accounts::remove);
         UUID userId = auth.register(new RegisterRequest(NAME, EMAIL, PASSWORD)).user().id();
         profiles.findByUserId(userId).ifPresent(p -> {
             p.setOnboardingCompleted(true);

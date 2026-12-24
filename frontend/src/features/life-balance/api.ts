@@ -26,7 +26,7 @@ export const lifeBalanceApi = {
 };
 
 export const DIMENSIONS: Record<Dimension, { label: string; key: keyof Weights; color: string; icon: LucideIcon; soft: string }> = {
-  FINANCIAL: { label: 'Financial', key: 'financial', color: '#10b981', icon: Wallet, soft: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
+  FINANCIAL: { label: 'Financial', key: 'financial', color: '#10b981', icon: Wallet, soft: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
   PRODUCTIVITY: { label: 'Productivity', key: 'productivity', color: '#0ea5e9', icon: CheckCircle2, soft: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
   LEARNING: { label: 'Learning', key: 'learning', color: '#8b5cf6', icon: BookOpen, soft: 'bg-violet-500/10 text-violet-600 dark:text-violet-400' },
   WELLBEING: { label: 'Well-being', key: 'wellbeing', color: '#f43f5e', icon: HeartPulse, soft: 'bg-rose-500/10 text-rose-600 dark:text-rose-400' },

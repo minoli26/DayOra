@@ -67,7 +67,8 @@ public class ReportService {
     }
 
     /** E07-01: spending per top-level category (sub-categories rolled up). */
-    @Cacheable(cacheNames = CACHE, key = "'cat:' + #userId + ':' + #from + ':' + #to")
+    @Cacheable(cacheNames = CACHE,
+            key = "'cat:' + #userId + ':' + @userCacheVersions.of('reports', #userId) + ':' + #from + ':' + #to")
     public CategoryReport byCategory(UUID userId, LocalDate from, LocalDate to) {
         checkRange(from, to);
         Map<UUID, Category> all = categories.all(userId);
@@ -91,7 +92,8 @@ public class ReportService {
     }
 
     /** E07-02: daily or monthly spending with the overall budget line. */
-    @Cacheable(cacheNames = CACHE, key = "'trend:' + #userId + ':' + #from + ':' + #to + ':' + #granularity")
+    @Cacheable(cacheNames = CACHE,
+            key = "'trend:' + #userId + ':' + @userCacheVersions.of('reports', #userId) + ':' + #from + ':' + #to + ':' + #granularity")
     public TrendReport trend(UUID userId, LocalDate from, LocalDate to, Granularity granularity) {
         checkRange(from, to);
         Map<LocalDate, BigDecimal> buckets = new LinkedHashMap<>();
@@ -121,7 +123,8 @@ public class ReportService {
     }
 
     /** E07-03: this month vs last month per category, plus the 3-month average. */
-    @Cacheable(cacheNames = CACHE, key = "'cmp:' + #userId + ':' + #month")
+    @Cacheable(cacheNames = CACHE,
+            key = "'cmp:' + #userId + ':' + @userCacheVersions.of('reports', #userId) + ':' + #month")
     public MonthComparison monthComparison(UUID userId, YearMonth month) {
         Map<UUID, Category> all = categories.all(userId);
         Map<UUID, BigDecimal> current = topTotals(userId, all, month);
@@ -150,7 +153,8 @@ public class ReportService {
     }
 
     /** E07-04: spending by day of week and hour of day. */
-    @Cacheable(cacheNames = CACHE, key = "'heat:' + #userId + ':' + #from + ':' + #to + ':' + #categoryId")
+    @Cacheable(cacheNames = CACHE,
+            key = "'heat:' + #userId + ':' + @userCacheVersions.of('reports', #userId) + ':' + #from + ':' + #to + ':' + #categoryId")
     public Heatmap heatmap(UUID userId, LocalDate from, LocalDate to, UUID categoryId) {
         checkRange(from, to);
         Set<UUID> filter = categoryId == null ? null : categories.descendantIds(userId, categoryId);
@@ -186,7 +190,8 @@ public class ReportService {
     }
 
     /** E07-05: monthly income vs expense and savings rate = (income - expense) / income. */
-    @Cacheable(cacheNames = CACHE, key = "'cash:' + #userId + ':' + #months")
+    @Cacheable(cacheNames = CACHE,
+            key = "'cash:' + #userId + ':' + @userCacheVersions.of('reports', #userId) + ':' + #months")
     public CashflowReport cashflow(UUID userId, int months) {
         int n = Math.min(Math.max(months, 1), 24);
         YearMonth last = YearMonth.from(clock.today());

@@ -18,7 +18,7 @@ public record WeekInputs(LocalDate weekStart, int days,
                          int plannedStudyMinutes, int studiedMinutes, Double quizAverage, int quizAttempts,
                          int lateNights, List<LocalDate> lateNightDates, int restDays, int habitDone, int habitTarget) {
 
-    /** Spending against one budget, both for the counted days. */
+    /** A budget and the spending from the start of its week or month to the end of the counted days. */
     public record BudgetUse(String name, double limit, double spent) {
     }
 

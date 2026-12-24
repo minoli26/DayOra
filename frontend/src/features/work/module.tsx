@@ -1,15 +1,14 @@
 import { FolderKanban, ListTodo } from 'lucide-react';
 import type { FeatureModule } from '@/app/registry';
-import { TasksPage } from './pages/TasksPage';
-import { ProjectsPage } from './pages/ProjectsPage';
 import { WorkTasksWidget } from './widgets/WorkTasksWidget';
+import { lazyPage } from '@/app/lazyPage';
 
 /** E15 Work - tasks, projects, Kanban board and Eisenhower matrix. */
 const workModule: FeatureModule = {
   id: 'work',
   routes: [
-    { path: 'tasks', element: <TasksPage /> },
-    { path: 'projects', element: <ProjectsPage /> },
+    { path: 'tasks', element: lazyPage(() => import('./pages/TasksPage'), 'TasksPage') },
+    { path: 'projects', element: lazyPage(() => import('./pages/ProjectsPage'), 'ProjectsPage') },
   ],
   nav: [
     { to: '/tasks', label: 'Tasks', description: 'List, board and priority matrix', icon: ListTodo, order: 300, section: 'work' },
