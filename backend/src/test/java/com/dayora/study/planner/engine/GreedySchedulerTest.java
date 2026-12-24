@@ -114,6 +114,16 @@ class GreedySchedulerTest {
     }
 
     @Test
+    void usesShortGapsBeforeSayingThatWorkDoesNotFit() {
+        StudyItem item = assignment("Essay", 3, 30, 1.5, 3);
+        List<GreedyScheduler.Slot> gaps = List.of(new GreedyScheduler.Slot(at(0, 18, 0), at(0, 18, 45)),
+                new GreedyScheduler.Slot(at(1, 18, 0), at(1, 18, 45)), new GreedyScheduler.Slot(at(2, 9, 0), at(2, 9, 20)));
+        GreedyScheduler.Plan plan = GreedyScheduler.plan(List.of(item), gaps, Map.of(), PREFS, ZONE, NOW);
+        assertThat(plan.blocks()).extracting(GreedyScheduler.Placed::minutes).containsExactly(45, 45);
+        assertThat(plan.unscheduled()).isEmpty();
+    }
+
+    @Test
     void ignoresFreeTimeThatHasPassed() {
         StudyItem item = assignment("Today", 0.5, 10, 1, 1);
         GreedyScheduler.Plan plan = GreedyScheduler.plan(List.of(item), week(1), Map.of(), PREFS, ZONE,

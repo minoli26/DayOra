@@ -11,9 +11,9 @@ import { CATEGORIES, CATEGORY_LABEL, DAY_NAMES, addDays, categoryColors, hoursTe
 const h = (m: number) => Math.round((m / 60) * 10) / 10;
 
 interface Status { label: string; icon: LucideIcon; box: string }
-const OVER: Status = { label: 'Too much this week', icon: AlertTriangle, box: 'bg-gradient-to-br from-rose-600 via-red-600 to-orange-600' };
-const NEAR: Status = { label: 'Nearly full', icon: TrendingUp, box: 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500' };
-const OK: Status = { label: 'Comfortable week', icon: CheckCircle2, box: 'bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700' };
+const OVER: Status = { label: 'Too much this week', icon: AlertTriangle, box: 'bg-gradient-to-br from-rose-700 via-red-700 to-orange-700' };
+const NEAR: Status = { label: 'Nearly full', icon: TrendingUp, box: 'bg-gradient-to-br from-amber-700 via-orange-700 to-rose-700' };
+const OK: Status = { label: 'Comfortable week', icon: CheckCircle2, box: 'bg-gradient-to-br from-emerald-700 via-teal-700 to-cyan-800' };
 
 /** E16-05: classes, study, work and personal time for one week against a weekly limit. */
 export function WorkloadPage() {
@@ -54,8 +54,8 @@ export function WorkloadPage() {
           <section aria-label="This week" className={cn('relative overflow-hidden rounded-3xl p-6 text-white shadow-glow sm:p-8', status.box)}>
             <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" aria-hidden />
             <div className="relative">
-              <p className="flex items-center gap-2 text-sm font-medium text-white/85"><status.icon className="h-4 w-4" aria-hidden />{status.label}</p>
-              <p className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">{hoursText(w.totalMinutes)}<span className="ml-2 text-lg font-semibold text-white/85">of your {w.limitHours} h limit</span></p>
+              <p className="flex items-center gap-2 text-sm font-medium text-white/90"><status.icon className="h-4 w-4" aria-hidden />{status.label}</p>
+              <p className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">{hoursText(w.totalMinutes)}<span className="ml-2 text-lg font-semibold text-white/90">of your {w.limitHours} h limit</span></p>
               <p role={w.overloaded ? 'alert' : undefined} className="mt-2 max-w-2xl font-medium text-white/95">
                 {w.overloaded
                   ? <>{hoursText(w.totalMinutes)} planned against your limit of {w.limitHours} h. That is {hoursText(-left)} too much: move a study session or a personal plan to a calmer week.</>
@@ -70,12 +70,12 @@ export function WorkloadPage() {
                   ))}
                   <span className="absolute inset-y-0 w-0.5 bg-white" style={{ left: `${((w.limitHours * 60) / scale) * 100}%` }} aria-hidden />
                 </div>
-                <p className="mt-1 text-right text-[11px] text-white/80">White line = your limit</p>
+                <p className="mt-1 text-right text-[11px] text-white/90">White line = your limit</p>
               </div>
               <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {CATEGORIES.map((k) => (
-                  <li key={k} className="rounded-2xl bg-white/10 px-3 py-2 ring-1 ring-white/15">
-                    <span className="flex items-center gap-1.5 text-xs text-white/85"><span className="h-2.5 w-2.5 rounded-full" style={{ background: cc[k] }} aria-hidden />{CATEGORY_LABEL[k]}</span>
+                  <li key={k} className="rounded-2xl bg-black/15 px-3 py-2 ring-1 ring-white/15">
+                    <span className="flex items-center gap-1.5 text-xs text-white/90"><span className="h-2.5 w-2.5 rounded-full" style={{ background: cc[k] }} aria-hidden />{CATEGORY_LABEL[k]}</span>
                     <span className="block text-xl font-extrabold">{hoursText(w.categories[k] ?? 0)}</span>
                   </li>
                 ))}

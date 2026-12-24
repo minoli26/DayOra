@@ -6,8 +6,11 @@ import com.dayora.auth.dto.AuthDtos.OnboardingRequest;
 import com.dayora.auth.dto.AuthDtos.UpdateProfileRequest;
 import com.dayora.auth.dto.AuthDtos.UserDto;
 import com.dayora.auth.service.ProfileService;
+import com.dayora.common.security.AuthPrincipal;
 import com.dayora.common.security.CurrentUser;
+import com.dayora.common.security.limit.LoginGuard;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,9 +28,11 @@ import java.util.List;
 public class MeController {
 
     private final ProfileService profiles;
+    private final LoginGuard guard;
 
-    public MeController(ProfileService profiles) {
+    public MeController(ProfileService profiles, LoginGuard guard) {
         this.profiles = profiles;
+        this.guard = guard;
     }
 
     @GetMapping("/api/me")
@@ -47,8 +52,11 @@ public class MeController {
 
     @PutMapping("/api/me/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@Valid @RequestBody ChangePasswordRequest req) {
-        profiles.changePassword(CurrentUser.id(), req);
+    public void changePassword(@Valid @RequestBody ChangePasswordRequest req, HttpServletRequest http) {
+        AuthPrincipal me = CurrentUser.principal();
+        guard.attempt(me.email(), http.getRemoteAddr());
+        profiles.changePassword(me.userId(), me.sessionId(), req);
+        guard.succeeded(me.email(), http.getRemoteAddr());
     }
 
     @GetMapping("/api/admin/users")

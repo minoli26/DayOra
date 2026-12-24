@@ -1,6 +1,8 @@
 package com.dayora.study.material;
 
 import com.dayora.support.AbstractIntegrationTest;
+import com.dayora.support.FakeS3;
+import com.dayora.support.OfficeFiles;
 import com.dayora.support.TestUsers;
 import com.dayora.support.TestUsers.TestUser;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,6 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** E12-01: upload, list, preview / download and delete lecture materials. */
 class MaterialIT extends AbstractIntegrationTest {
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    software.amazon.awssdk.services.s3.S3Client s3;
 
     private static final String PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
     private TestUser user;
@@ -64,6 +69,7 @@ class MaterialIT extends AbstractIntegrationTest {
 
         Map<String, Object> create = new HashMap<>(Map.of("key", key, "fileName", "Week 3 Patterns.pptx",
                 "contentType", PPTX, "size", 12 * 1024 * 1024, "weekNo", 3));
+        new FakeS3(s3).put(key, OfficeFiles.pptx("Patterns"));
         JsonNode material = call(post(base), create, 201);
         assertThat(material.get("title").asText()).isEqualTo("Week 3 Patterns");
         assertThat(material.get("kind").asText()).isEqualTo("SLIDES");

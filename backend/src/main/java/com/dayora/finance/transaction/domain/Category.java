@@ -1,8 +1,10 @@
 package com.dayora.finance.transaction.domain;
 
 import com.dayora.common.domain.UserOwnedEntity;
+import com.dayora.common.event.EntityChangePublisher;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,6 +15,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @Entity
+@EntityListeners(EntityChangePublisher.class)
 @Table(name = "categories")
 public class Category extends UserOwnedEntity {
 

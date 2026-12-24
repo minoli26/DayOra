@@ -62,7 +62,7 @@ export function ListPage() {
               <button type="button" onClick={() => toggle.mutate(i)} aria-pressed={i.done}
                       aria-label={i.done ? `Mark ${i.text} as not done` : `Mark ${i.text} as done`}
                       className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
-                        i.done ? 'border-brand bg-brand text-white' : 'border-border hover:border-brand')}>
+                        i.done ? 'border-brand bg-brand text-brand-fg' : 'border-border hover:border-brand')}>
                 {i.done && <Check className="h-4 w-4" />}
               </button>
               <span className={cn('flex-1 text-sm', i.done && 'text-muted line-through')}>{i.text}</span>

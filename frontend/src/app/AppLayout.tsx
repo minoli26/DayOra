@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, LayoutDashboard, Menu, Moon, SlidersHorizontal, Sun, Sunrise, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { headerItems, useNavItems, type NavItem } from './registry';
 import { AREAS, areaBySection, areaBySlug, areaPath, useEnabledAreas, type Area } from './areas';
 import { PageMetaContext, type PageMeta } from '@/components/ui/pageMeta';
+import { api } from '@/lib/api';
+import { useAuthStore, type SessionUser } from '@/stores/authStore';
 import { useThemeStore, resolveDark } from '@/stores/themeStore';
 
 const home: NavItem = { to: '/', label: 'Today', icon: LayoutDashboard, order: 0, mobile: true, section: 'main' };
@@ -89,11 +92,24 @@ function AreaGroup({ area, pages, open, current, onToggle, onClick }: {
 
 function ThemeToggle() {
   const { theme, setTheme } = useThemeStore();
+  const setUser = useAuthStore((s) => s.setUser);
+  const qc = useQueryClient();
   const dark = resolveDark(theme);
+  const toggle = () => {
+    const next = dark ? 'light' : 'dark';
+    setTheme(next);
+    // the theme in the profile is applied at every start, so it has to follow this button (E01-07)
+    api<SessionUser>('/api/me/profile', { method: 'PUT', body: { theme: next.toUpperCase() } })
+      .then((user) => {
+        setUser(user);
+        qc.setQueryData(['me'], user);
+      })
+      .catch(() => undefined); // offline: the choice stays on this device
+  };
   return (
     <button
       type="button"
-      onClick={() => setTheme(dark ? 'light' : 'dark')}
+      onClick={toggle}
       className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-fg"
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
     >
@@ -207,7 +223,7 @@ export function AppLayout() {
               <Link to="/" className="text-muted hover:text-fg">DayOra</Link>
               {crumbs.map((c, i) => (
                 <span key={c.label} className="flex items-center gap-2">
-                  <span className="text-muted/50">/</span>
+                  <span className="text-muted/50" aria-hidden>/</span>
                   {c.to && i < crumbs.length - 1
                     ? <Link to={c.to} className="text-muted hover:text-fg">{c.label}</Link>
                     : <span className="font-semibold">{c.label}</span>}

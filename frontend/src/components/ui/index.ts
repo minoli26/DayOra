@@ -7,3 +7,4 @@ export * from './PageHeader';
 export * from './CategoryIcon';
 export * from './ChartCard';
 export * from './categoryIcons';
+export { CardBoundary, Crash, ErrorBoundary } from './ErrorBoundary';

@@ -1,8 +1,14 @@
 package com.dayora.common;
 
 import com.dayora.support.AbstractIntegrationTest;
+import com.dayora.support.TestUsers;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,8 +49,15 @@ class PlatformIT extends AbstractIntegrationTest {
 
     @Test
     void openApiDocsAreGenerated() throws Exception {
-        mvc.perform(get("/v3/api-docs"))
+        String docs = mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("DayOra API"));
+                .andExpect(jsonPath("$.info.title").value("DayOra API"))
+                .andReturn().getResponse().getContentAsString();
+        // types with the same simple name in two modules stay apart
+        JsonNode schemas = TestUsers.read(docs).at("/components/schemas");
+        assertThat(schemas.at("/PersonalTaskService.TaskRequest/properties").has("reminderMinutes")).isTrue();
+        assertThat(schemas.at("/WorkTaskService.TaskRequest/properties").has("projectId")).isTrue();
+        // docs/api/openapi.json is a copy of this file
+        Files.writeString(Path.of("target", "openapi.json"), docs);
     }
 }

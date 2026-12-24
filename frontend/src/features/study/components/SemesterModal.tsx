@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, CheckCircle2, Pencil } from 'lucide-react';
-import { Badge, Button, ErrorBanner, Input, Modal, Toggle } from '@/components/ui';
+import { Archive, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
+import { Badge, Button, ConfirmDialog, ErrorBanner, Input, Modal, Toggle } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { studyApi, studyKeys, type Semester } from '../api';
 
-/** Manage semesters: create, edit dates, switch the active one, archive old ones (E09-01). */
+/** Manage semesters: create, edit dates, switch the active one, archive old ones, delete a mistaken one (E09-01). */
 export function SemesterModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const { data: list = [] } = useQuery({ queryKey: studyKeys.semesters, queryFn: studyApi.semesters, enabled: open });
@@ -13,11 +13,18 @@ export function SemesterModal({ open, onClose }: { open: boolean; onClose: () =>
   const refresh = () => qc.invalidateQueries({ queryKey: ['study'] });
   const activate = useMutation({ mutationFn: studyApi.activate, onSuccess: refresh });
   const archive = useMutation({ mutationFn: studyApi.archive, onSuccess: refresh });
+  const [deleting, setDeleting] = useState<Semester | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => studyApi.removeSemester(id),
+    // everything planned for its modules is gone too
+    onSuccess: () => qc.invalidateQueries(),
+    onSettled: () => setDeleting(null),
+  });
 
   return (
     <Modal open={open} onClose={onClose} title="Semesters" description="Only one semester is active. Archived semesters keep their history for GPA."
            footer={<Button onClick={() => setEditing('new')}>New semester</Button>}>
-      <ErrorBanner error={activate.error ?? archive.error} />
+      <ErrorBanner error={activate.error ?? archive.error ?? remove.error} />
       {editing ? (
         <SemesterForm semester={editing === 'new' ? undefined : editing} onDone={() => { setEditing(null); refresh(); }} />
       ) : list.length === 0 ? <p className="text-sm text-muted">No semesters yet.</p> : (
@@ -31,10 +38,16 @@ export function SemesterModal({ open, onClose }: { open: boolean; onClose: () =>
               <Button size="sm" variant="ghost" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setEditing(s)}>Edit</Button>
               {!s.active && <Button size="sm" variant="secondary" icon={<CheckCircle2 className="h-3.5 w-3.5" />} onClick={() => activate.mutate(s.id)}>Make active</Button>}
               {!s.archived && <Button size="sm" variant="ghost" icon={<Archive className="h-3.5 w-3.5" />} onClick={() => archive.mutate(s.id)}>Archive</Button>}
+              <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" />} aria-label={`Delete ${s.name}`} onClick={() => setDeleting(s)}>Delete</Button>
             </li>
           ))}
         </ul>
       )}
+      <ConfirmDialog open={deleting !== null} title={`Delete ${deleting?.name ?? 'semester'}?`} confirmLabel="Delete semester" loading={remove.isPending}
+                     message={deleting?.moduleCount
+                       ? `This also deletes its ${deleting.moduleCount} module(s) with their lectures, assignments, exams, notes, quizzes and study history. This can't be undone. To keep them, use Archive instead.`
+                       : "This semester has no modules. This can't be undone."}
+                     onConfirm={() => deleting && remove.mutate(deleting.id)} onCancel={() => setDeleting(null)} />
     </Modal>
   );
 }

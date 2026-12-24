@@ -30,7 +30,7 @@ export function SettingsCard({ settings, onSave, saving, error }: {
               const on = form.windows.includes(w);
               return (
                 <button key={w} type="button" aria-pressed={on} onClick={() => toggleWindow(w)}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${on ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm' : 'border-border bg-surface text-muted hover:border-emerald-400'}`}>
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${on ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm' : 'border-border bg-surface text-muted hover:border-emerald-400'}`}>
                   {WINDOW_LABEL[w]}
                 </button>
               );

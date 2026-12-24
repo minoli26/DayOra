@@ -1,5 +1,7 @@
 # Class diagram - Sprint 1 domain (E30-02)
 
+This diagram shows accounts and money. All 88 tables are in the [ER model](../er-model.md).
+
 Domain classes and the services that own them. Entities extend `BaseEntity` (UUID id, created/updated) and, when
 they belong to one user, `UserOwnedEntity` (adds `userId`).
 

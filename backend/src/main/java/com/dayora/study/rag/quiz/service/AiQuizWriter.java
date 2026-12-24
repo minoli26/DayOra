@@ -3,14 +3,11 @@ package com.dayora.study.rag.quiz.service;
 import com.dayora.ai.llm.LlmGateway;
 import com.dayora.ai.llm.LlmJson;
 import com.dayora.ai.llm.LlmRequest;
+import com.dayora.ai.llm.Untrusted;
 import com.dayora.study.rag.index.ChunkStore.StoredChunk;
 import com.dayora.study.rag.quiz.domain.Quiz.Difficulty;
 import com.dayora.study.rag.quiz.domain.QuizQuestion.Kind;
 import com.fasterxml.jackson.databind.JsonNode;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,6 +16,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 /**
  * E12-04 asks the language model for quiz questions grounded in the retrieved chunks. Each chunk is labelled S1,
@@ -46,7 +46,7 @@ public class AiQuizWriter {
             - Difficulty EASY: recall of definitions. MEDIUM: understanding and comparison. HARD: application to a
               small scenario or reasoning across ideas.
             - Do not repeat a question, and spread questions across the sources.
-            """.formatted(QuizSchema.JSON_SCHEMA);
+            """.formatted(QuizSchema.JSON_SCHEMA) + Untrusted.RULE;
 
     private final LlmGateway llm;
 
@@ -74,9 +74,8 @@ public class AiQuizWriter {
             StoredChunk c = sources.get(i);
             String label = "S" + (i + 1);
             labels.put(label, c);
-            user.append("\n[").append(label).append("] ").append(c.materialTitle()).append(", page ")
-                    .append(c.pageFrom()).append(c.pageTo() != c.pageFrom() ? "-" + c.pageTo() : "").append('\n')
-                    .append(c.content()).append('\n');
+            user.append(Untrusted.source(label, c.materialTitle(),
+                    c.pageFrom() + (c.pageTo() != c.pageFrom() ? "-" + c.pageTo() : ""), c.content()));
         }
         LlmRequest request = LlmRequest.large("quiz", SYSTEM, user.toString(), Math.min(8000, 400 + count * 260));
         return llm.complete(userId, request).flatMap(LlmJson::object).map(json -> parse(json, labels, shortAnswers))

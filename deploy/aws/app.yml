@@ -18,12 +18,18 @@ Parameters:
   CertificateArn: { Type: String, Default: "", Description: ACM certificate for HTTPS; empty = HTTP only (demo) }
   DomainName: { Type: String, Default: "", Description: "e.g. app.dayora.lk; empty = the load balancer's name" }
   AnthropicSecretArn: { Type: String, Default: "", Description: Secrets Manager secret with the Anthropic API key; empty = AI off }
+  MailHost: { Type: String, Default: "", Description: "SMTP server for password-reset and reminder emails, e.g. email-smtp.ap-south-1.amazonaws.com; empty = no emails" }
+  MailPort: { Type: Number, Default: 587 }
+  MailFrom: { Type: String, Default: "", Description: "Sender, e.g. DayOra <no-reply@dayora.lk>; must be verified with the mail service" }
+  MailSecretArn: { Type: String, Default: "", Description: "Secrets Manager secret with the SMTP login as JSON: username, password" }
   DesiredCount: { Type: Number, Default: 1, MinValue: 0, MaxValue: 4 }
 
 Conditions:
   Https: !Not [!Equals [!Ref CertificateArn, ""]]
   OwnDomain: !Not [!Equals [!Ref DomainName, ""]]
   WithAi: !Not [!Equals [!Ref AnthropicSecretArn, ""]]
+  WithMail: !Not [!Equals [!Ref MailHost, ""]]
+  WithMailLogin: !And [!Condition WithMail, !Not [!Equals [!Ref MailSecretArn, ""]]]
 
 Resources:
   # ------------------------------------------------------------------ network
@@ -91,8 +97,14 @@ Resources:
             AllowedOrigins: [!If [OwnDomain, !Sub "https://${DomainName}", !Sub "http://${LoadBalancer.DNSName}"]]
             AllowedHeaders: ["*"]
             MaxAge: 3000
+      # a file deleted or replaced by mistake can be brought back for 30 days, then it is gone for good
+      VersioningConfiguration: { Status: Enabled }
       LifecycleConfiguration:
         Rules:
+          - Id: remove-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+            ExpiredObjectDeleteMarker: true
           - { Id: abort-uploads, Status: Enabled, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 } }
 
   JwtSecret:
@@ -122,10 +134,11 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
-                Resource: !If
-                  - WithAi
-                  - [!Ref JwtSecret, !Ref DatabaseSecretArn, !Ref AnthropicSecretArn]
-                  - [!Ref JwtSecret, !Ref DatabaseSecretArn]
+                Resource:
+                  - !Ref JwtSecret
+                  - !Ref DatabaseSecretArn
+                  - !If [WithAi, !Ref AnthropicSecretArn, !Ref "AWS::NoValue"]
+                  - !If [WithMailLogin, !Ref MailSecretArn, !Ref "AWS::NoValue"]
 
   TaskRole:
     Type: AWS::IAM::Role
@@ -169,6 +182,8 @@ Resources:
           PortMappings: [{ ContainerPort: 8080 }]
           Environment:
             - { Name: SPRING_PROFILES_ACTIVE, Value: prod }
+            # one JSON object per line, so CloudWatch can search by field (requestId, level)
+            - { Name: LOGGING_STRUCTURED_FORMAT_CONSOLE, Value: ecs }
             - { Name: JAVA_TOOL_OPTIONS, Value: "-XX:MaxRAMPercentage=60" }
             - { Name: DB_URL, Value: !Sub "jdbc:postgresql://${DatabaseEndpoint}:5432/dayora?sslmode=require" }
             - { Name: REDIS_HOST, Value: !GetAtt Redis.RedisEndpoint.Address }
@@ -185,11 +200,16 @@ Resources:
               Value: !If [OwnDomain, !Sub "https://${DomainName}", !Sub "http://${LoadBalancer.DNSName}"]
             - Name: CORS_ALLOWED_ORIGINS
               Value: !If [OwnDomain, !Sub "https://${DomainName}", !Sub "http://${LoadBalancer.DNSName}"]
+            - !If [WithMail, { Name: MAIL_HOST, Value: !Ref MailHost }, !Ref "AWS::NoValue"]
+            - !If [WithMail, { Name: MAIL_PORT, Value: !Ref MailPort }, !Ref "AWS::NoValue"]
+            - !If [WithMail, { Name: MAIL_FROM, Value: !Ref MailFrom }, !Ref "AWS::NoValue"]
           Secrets:
             - { Name: DB_USER, ValueFrom: !Sub "${DatabaseSecretArn}:username::" }
             - { Name: DB_PASSWORD, ValueFrom: !Sub "${DatabaseSecretArn}:password::" }
             - { Name: JWT_SECRET, ValueFrom: !Ref JwtSecret }
             - !If [WithAi, { Name: ANTHROPIC_API_KEY, ValueFrom: !Ref AnthropicSecretArn }, !Ref "AWS::NoValue"]
+            - !If [WithMailLogin, { Name: MAIL_USERNAME, ValueFrom: !Sub "${MailSecretArn}:username::" }, !Ref "AWS::NoValue"]
+            - !If [WithMailLogin, { Name: MAIL_PASSWORD, ValueFrom: !Sub "${MailSecretArn}:password::" }, !Ref "AWS::NoValue"]
           LogConfiguration:
             LogDriver: awslogs
             Options: { awslogs-group: !Ref Logs, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: backend }

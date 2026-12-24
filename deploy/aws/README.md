@@ -35,8 +35,14 @@ Secrets Manager: database password, JWT key, Anthropic key        CloudWatch Log
    | `AWS_VPC_ID`, `AWS_VPC_CIDR`, `AWS_PUBLIC_SUBNET_IDS` | the VPC and two subnets (`subnet-a,subnet-b`) |
    | `AWS_APP_SECURITY_GROUP_ID` | bootstrap output `AppSecurityGroupId` |
    | `AWS_DB_ENDPOINT`, `AWS_DB_SECRET_ARN` | database outputs `Endpoint`, `PasswordSecret` |
+   | `AWS_MAIL_HOST`, `AWS_MAIL_FROM`, `AWS_MAIL_SECRET_ARN` | the mail service, see step 5b. **Without them nobody can reset a forgotten password.** |
    | `AWS_CERTIFICATE_ARN`, `AWS_DOMAIN_NAME`, `AWS_ANTHROPIC_SECRET_ARN` | optional |
 
+5b. Emails (password reset, reminders): verify your sender address or domain in Amazon SES, ask SES to leave the
+   sandbox, create SMTP credentials there and store them:
+   `aws secretsmanager create-secret --name dayora/mail --secret-string '{"username":"…","password":"…"}'`.
+   Then set `AWS_MAIL_HOST` (e.g. `email-smtp.ap-south-1.amazonaws.com`), `AWS_MAIL_FROM` and `AWS_MAIL_SECRET_ARN`.
+   Any other SMTP server with STARTTLS on port 587 works too.
 6. Run the **E00 Cloud Deployment** workflow (or push to `main`). It lints the templates, builds and pushes both
    images tagged with the commit, deploys `app.yml` and waits until `/api/health` answers. The URL is in the job
    summary. A failed deployment rolls back by itself (ECS circuit breaker).

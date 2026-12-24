@@ -2,6 +2,7 @@ package com.dayora.finance.smartentry.service;
 
 import com.dayora.common.exception.ApiException;
 import com.dayora.common.exception.BadRequestException;
+import com.dayora.common.storage.FileTypes;
 import com.dayora.common.time.AppClock;
 import com.dayora.finance.smartentry.ai.LlmExpenseParser;
 import com.dayora.finance.smartentry.domain.SmartEntryCorrection;
@@ -18,12 +19,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -41,6 +36,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * E08 smart expense entry: rules first (E08-01), the per-user classifier for the category (E08-03), Claude as a
@@ -112,7 +112,7 @@ public class SmartEntryService {
         return new Status(llm.enabled(), ocr.available(), samples, corrections.countByUserId(userId));
     }
 
-    @Transactional(readOnly = true)
+    /** No transaction: a database connection must not wait for the AI. */
     public Suggestion parse(UUID userId, ParseRequest req) {
         Source source = req.source() == null ? Source.TEXT : req.source();
         LocalDate today = clock.today();
@@ -123,7 +123,7 @@ public class SmartEntryService {
         boolean confident = !ranked.isEmpty() && ranked.get(0).confidence() >= CONFIDENT;
         boolean needAi = !rules.hasAmount() || (rules.type() == Transaction.Type.EXPENSE && !confident);
         if (needAi && llm.enabled()) {
-            Optional<LlmExpenseParser.Result> ai = llm.parse(req.text(), today, leaves.names());
+            Optional<LlmExpenseParser.Result> ai = llm.parse(userId, req.text(), today, leaves.names());
             if (ai.isPresent()) {
                 return merge(req.text(), source, rules, ranked, ai.get(), leaves, today);
             }
@@ -131,7 +131,7 @@ public class SmartEntryService {
         return suggestion(req.text(), source, Parser.RULES, rules, ranked, today, null);
     }
 
-    @Transactional(readOnly = true)
+    /** No transaction: a database connection must not wait for the OCR program. */
     public Suggestion receipt(UUID userId, byte[] image, String contentType) {
         if (!ocr.available()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "OCR_UNAVAILABLE",
@@ -142,6 +142,9 @@ public class SmartEntryService {
         }
         if (contentType == null || !IMAGE_TYPES.contains(contentType.toLowerCase(Locale.ROOT))) {
             throw new BadRequestException("UNSUPPORTED_FILE", "Upload a photo (PNG or JPEG) of the receipt");
+        }
+        if (IMAGE_TYPES.stream().noneMatch(t -> FileTypes.matches(image, t))) {
+            throw new BadRequestException("UNSUPPORTED_FILE", "This file is not a photo. Upload a PNG or JPEG of the receipt");
         }
         String text;
         try {

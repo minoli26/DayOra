@@ -6,9 +6,7 @@ import com.dayora.balance.math.WeekInputs;
 import com.dayora.calendar.model.CalendarItem;
 import com.dayora.calendar.service.CalendarService;
 import com.dayora.common.time.AppClock;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
-
+import com.dayora.finance.budget.service.BudgetService;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -21,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
 
 /**
  * Reads one week of a user's data for the Life Balance Score (E26-01). Read-only SQL over the other modules' tables
@@ -35,12 +35,15 @@ public class BalanceInputs {
     static final LocalTime DEFAULT_WAKE = LocalTime.of(6, 0);
 
     private final JdbcTemplate jdbc;
+    private final BudgetService budgetService;
     private final CalendarService calendar;
     private final UserDirectory users;
     private final AppClock clock;
 
-    public BalanceInputs(JdbcTemplate jdbc, CalendarService calendar, UserDirectory users, AppClock clock) {
+    public BalanceInputs(JdbcTemplate jdbc, BudgetService budgetService, CalendarService calendar, UserDirectory users,
+                         AppClock clock) {
         this.jdbc = jdbc;
+        this.budgetService = budgetService;
         this.calendar = calendar;
         this.users = users;
         this.clock = clock;
@@ -61,30 +64,11 @@ public class BalanceInputs {
         Timestamp to = Timestamp.from(clock.startOfDay(end));
 
         // ---------- financial
-        List<WeekInputs.BudgetUse> budgets = new ArrayList<>();
         int finalDays = days;
-        jdbc.query("""
-                select b.category_id, b.period, b.amount, coalesce(c.name, 'Overall') as name
-                from budgets b left join categories c on c.id = b.category_id
-                where b.user_id = ? and b.active""", rs -> {
-            UUID cat = rs.getObject("category_id", UUID.class);
-            double amount = rs.getDouble("amount");
-            double limit = "WEEKLY".equals(rs.getString("period")) ? amount * finalDays / 7.0
-                    : amount * finalDays / weekStart.lengthOfMonth();
-            Double spent = cat == null
-                    ? jdbc.queryForObject("""
-                        select coalesce(sum(amount), 0) from transactions
-                        where user_id = ? and type = 'EXPENSE' and occurred_at >= ? and occurred_at < ?""",
-                    Double.class, userId, from, to)
-                    : jdbc.queryForObject("""
-                        select coalesce(sum(t.amount), 0) from transactions t left join categories c on c.id = t.category_id
-                        where t.user_id = ? and t.type = 'EXPENSE' and t.occurred_at >= ? and t.occurred_at < ?
-                          and (t.category_id = ? or c.parent_id = ?)""",
-                    Double.class, userId, from, to, cat, cat);
-            budgets.add(new WeekInputs.BudgetUse(rs.getString("name"), round(limit), spent == null ? 0 : spent));
-        }, userId);
-
         LocalDate last = end.minusDays(1);
+        // whole periods: rent paid once is not "overspending" in that week
+        List<WeekInputs.BudgetUse> budgets = budgetService.usageOn(userId, last).stream()
+                .map(b -> new WeekInputs.BudgetUse(b.name(), b.limit().doubleValue(), b.spent().doubleValue())).toList();
         List<WeekInputs.GoalPace> goals = jdbc.query("""
                 select name, target_amount, start_date, deadline, saved from (
                     select g.name, g.target_amount, g.deadline, g.achieved_at, g.user_id,
@@ -186,7 +170,6 @@ public class BalanceInputs {
                 habits[1]);
     }
 
-    /** Minutes of [from, to) covered by the intervals; overlapping intervals are counted once. */
     /** Monday of the first week with any data: the sign-up week, or earlier when older transactions were imported. */
     public LocalDate firstWeek(UUID userId) {
         Timestamp first = jdbc.queryForObject("""
@@ -196,6 +179,7 @@ public class BalanceInputs {
         return d.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
     }
 
+    /** Minutes of [from, to) covered by the intervals; overlapping intervals are counted once. */
     static long overlap(List<Instant[]> intervals, Instant from, Instant to) {
         List<Instant[]> clipped = intervals.stream()
                 .filter(i -> i[0].isBefore(to) && i[1].isAfter(from))

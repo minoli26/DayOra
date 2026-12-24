@@ -1,22 +1,11 @@
 package com.dayora.finance.smartentry.ai;
 
+import com.dayora.ai.llm.LlmGateway;
+import com.dayora.ai.llm.LlmRequest;
 import com.dayora.finance.smartentry.service.ParsedText;
 import com.dayora.finance.transaction.domain.Transaction;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.ai.anthropic.AnthropicChatModel;
-import org.springframework.ai.anthropic.AnthropicChatOptions;
-import org.springframework.ai.anthropic.api.AnthropicApi;
-import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.model.Generation;
-import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -25,6 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * E08-02: falls back to Claude (through Spring AI) when the rules could not read the sentence. Only active
@@ -37,50 +29,28 @@ public class LlmExpenseParser {
     public record Result(ParsedText parsed, String categoryName) {
     }
 
-    private static final Logger log = LoggerFactory.getLogger(LlmExpenseParser.class);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("999999999999.99");
 
-    private final AnthropicChatModel model;
+    private final LlmGateway llm;
+    private final int maxTokens;
 
-    public LlmExpenseParser(@Value("${dayora.ai.anthropic-api-key:}") String apiKey,
-                            @Value("${dayora.ai.model:claude-opus-5-5}") String modelName,
-                            @Value("${dayora.ai.max-tokens:2048}") int maxTokens) {
-        if (apiKey == null || apiKey.isBlank()) {
-            this.model = null;
-            return;
-        }
-        // No temperature or thinking options: the default model runs adaptive thinking and rejects sampling settings.
-        this.model = AnthropicChatModel.builder()
-                .anthropicApi(AnthropicApi.builder().apiKey(apiKey).build())
-                .defaultOptions(AnthropicChatOptions.builder().model(modelName).maxTokens(maxTokens).build())
-                .build();
+    public LlmExpenseParser(LlmGateway llm, @Value("${dayora.ai.max-tokens:2048}") int maxTokens) {
+        this.llm = llm;
+        this.maxTokens = maxTokens;
     }
 
     public boolean enabled() {
-        return model != null;
+        return llm.enabled();
     }
 
-    public Optional<Result> parse(String text, LocalDate today, List<String> categoryNames) {
-        if (model == null || text == null || text.isBlank()) {
+    /** No reply, a refusal or the daily limit simply mean "no AI result": the rule-based suggestion is kept. */
+    public Optional<Result> parse(UUID userId, String text, LocalDate today, List<String> categoryNames) {
+        if (!llm.enabled() || text == null || text.isBlank()) {
             return Optional.empty();
         }
-        try {
-            ChatResponse response = model.call(new Prompt(List.of(
-                    new SystemMessage(systemPrompt(today, categoryNames)),
-                    new UserMessage("<note>\n" + text.strip() + "\n</note>"))));
-            StringBuilder out = new StringBuilder();
-            for (Generation g : response.getResults()) {
-                if (g.getOutput() != null && g.getOutput().getText() != null) {
-                    out.append(g.getOutput().getText());
-                }
-            }
-            // A refusal or an empty reply simply means "no AI result": the rule-based suggestion is kept.
-            return fromJson(out.toString(), today);
-        } catch (RuntimeException e) {
-            log.warn("AI expense parser failed: {}", e.getMessage());
-            return Optional.empty();
-        }
+        return llm.complete(userId, LlmRequest.large("expense", systemPrompt(today, categoryNames),
+                "<note>\n" + text.strip() + "\n</note>", maxTokens)).flatMap(reply -> fromJson(reply, today));
     }
 
     static String systemPrompt(LocalDate today, List<String> categoryNames) {

@@ -5,6 +5,7 @@ import { Badge, Button, Card, EmptyState, ErrorBanner, PageHeader, Spinner } fro
 import { formatDate, isoDate } from '@/lib/format';
 import { addDays, DAYS, hhmm, mondayOf, SLOT_TYPE_LABEL, studyApi, studyKeys, type ClassItem } from '../api';
 import { SlotModal } from '../components/SlotModal';
+import { textTint } from '@/lib/tint';
 
 /** E09-03: weekly lecture timetable that repeats through the semester. */
 export function TimetablePage() {
@@ -54,7 +55,7 @@ export function TimetablePage() {
                         <button type="button" onClick={() => setEditing(c)} className="w-full rounded-xl border-l-4 bg-surface-2 p-2 text-left text-xs transition hover:shadow-sm"
                                 style={{ borderLeftColor: c.color }} aria-label={`${c.moduleCode} ${SLOT_TYPE_LABEL[c.type]} ${hhmm(c.startTime)}`}>
                           <p className="font-semibold">{hhmm(c.startTime)} - {hhmm(c.endTime)} {c.fixed && <Lock className="inline h-3 w-3 text-muted" aria-label="Fixed" />}</p>
-                          <p className="mt-0.5 font-medium" style={{ color: c.color }}>{c.moduleCode}</p>
+                          <p className="mt-0.5 font-medium" style={textTint(c.color)}>{c.moduleCode}</p>
                           <Badge className="mt-1">{SLOT_TYPE_LABEL[c.type]}</Badge>
                           {c.venue && <p className="mt-1 flex items-center gap-1 text-muted"><MapPin className="h-3 w-3" />{c.venue}</p>}
                           {c.link && <p className="mt-1 flex items-center gap-1 text-brand"><ExternalLink className="h-3 w-3" />Online</p>}

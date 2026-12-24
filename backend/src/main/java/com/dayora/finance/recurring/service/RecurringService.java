@@ -21,10 +21,12 @@ import com.dayora.finance.recurring.repository.RecurringItemRepository;
 import com.dayora.finance.transaction.domain.Category;
 import com.dayora.finance.transaction.domain.Transaction;
 import com.dayora.finance.transaction.dto.TransactionDtos.TransactionRequest;
+import com.dayora.finance.transaction.event.TransactionDeletingEvent;
 import com.dayora.finance.transaction.service.CategoryService;
 import com.dayora.finance.transaction.service.TransactionService;
 import com.dayora.notification.Notification;
 import com.dayora.notification.NotificationService;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -88,12 +92,9 @@ public class RecurringService {
     @Transactional
     public RecurringDto update(UUID userId, UUID id, RecurringRequest req) {
         RecurringItem item = get(userId, id);
+        RecurringItem.Frequency before = item.getFrequency();
         apply(userId, item, req);
-        // future unpaid bills are regenerated with the new schedule and amount
-        bills.deletePendingFrom(item.getId(), clock.today());
-        if (item.isActive()) {
-            generate(item, clock.today());
-        }
+        reschedule(item, clock.today(), before == item.getFrequency());
         return toDto(item, categories.all(userId));
     }
 
@@ -104,14 +105,68 @@ public class RecurringService {
 
     // ---------- bills (E04-02) ----------
 
-    /** Creates bill instances from today until the horizon. Idempotent. */
+    /**
+     * Applies an edited schedule to the open bills. A bill keeps its row, and with it any money
+     * reserved for it, as long as its week, month or year still has a due date; only its date and amount change.
+     */
+    private void reschedule(RecurringItem item, LocalDate today, boolean samePeriods) {
+        Map<String, BillInstance> open = new LinkedHashMap<>();
+        List<BillInstance> obsolete = new ArrayList<>();
+        for (BillInstance b : bills.findByRecurringIdAndStatusOrderByDueDateAsc(item.getId(),
+                BillInstance.Status.PENDING)) {
+            if (open.putIfAbsent(Recurrence.period(item.getFrequency(), b.getDueDate()), b) != null) {
+                obsolete.add(b);
+            }
+        }
+        List<LocalDate> dates = item.isActive()
+                ? Recurrence.occurrences(item, today, today.plusDays(HORIZON_DAYS)) : List.of();
+        Map<BillInstance, LocalDate> kept = new LinkedHashMap<>();
+        for (LocalDate due : dates) {
+            BillInstance b = open.remove(Recurrence.period(item.getFrequency(), due));
+            if (b != null) {
+                kept.put(b, due);
+            }
+        }
+        obsolete.addAll(open.values());
+        obsolete.removeIf(b -> b.getDueDate().isBefore(today)); // overdue bills still have to be paid
+        bills.deleteAll(obsolete);
+        bills.flush();
+        kept.forEach((bill, due) -> {
+            bill.setAmount(item.getAmount());
+            if (!due.equals(bill.getDueDate())) {
+                bill.setDueDate(due);
+                bills.forgetReminders(bill.getId());
+            }
+        });
+        bills.flush();
+        if (samePeriods) {
+            generate(item, today);
+        } else {
+            // a new rhythm starts now: an old weekly bill says nothing about this month's new monthly one
+            dates.forEach(due -> bills.insertIfAbsent(item.getUserId(), item.getId(), due, item.getAmount()));
+        }
+    }
+
+    /**
+     * Creates bill instances from today until the horizon. Idempotent, and at most one per week, month or year: when
+     * the due day moves after this month's bill was paid, the next bill is next month's.
+     */
     @Transactional
     public int generate(RecurringItem item, LocalDate today) {
         if (!item.isActive()) {
             return 0;
         }
+        List<LocalDate> dates = Recurrence.occurrences(item, today, today.plusDays(HORIZON_DAYS));
+        if (dates.isEmpty()) {
+            return 0;
+        }
+        Set<String> billed = bills.dueDatesBetween(item.getId(), today.minusYears(1), today.plusYears(1)).stream()
+                .map(d -> Recurrence.period(item.getFrequency(), d)).collect(Collectors.toSet());
         int created = 0;
-        for (LocalDate due : Recurrence.occurrences(item, today, today.plusDays(HORIZON_DAYS))) {
+        for (LocalDate due : dates) {
+            if (billed.contains(Recurrence.period(item.getFrequency(), due))) {
+                continue;
+            }
             created += bills.insertIfAbsent(item.getUserId(), item.getId(), due, item.getAmount());
         }
         return created;
@@ -127,7 +182,7 @@ public class RecurringService {
     /** Marks a bill paid (or an income received) and records the real transaction. */
     @Transactional
     public BillDto settle(UUID userId, UUID billId, SettleRequest req) {
-        BillInstance bill = getBill(userId, billId);
+        BillInstance bill = lockBill(userId, billId);
         if (bill.getStatus() != BillInstance.Status.PENDING) {
             throw new ConflictException("BILL_SETTLED", "This bill is already " + bill.getStatus().name().toLowerCase());
         }
@@ -154,13 +209,25 @@ public class RecurringService {
 
     @Transactional
     public BillDto skip(UUID userId, UUID billId) {
-        BillInstance bill = getBill(userId, billId);
+        BillInstance bill = lockBill(userId, billId);
         if (bill.getStatus() != BillInstance.Status.PENDING) {
             throw new ConflictException("BILL_SETTLED", "This bill is already " + bill.getStatus().name().toLowerCase());
         }
         bill.setStatus(BillInstance.Status.SKIPPED);
         bill.setSettledAt(clock.now());
         return toBillDto(bill, get(userId, bill.getRecurringId()), categories.all(userId));
+    }
+
+    /** The expense of a paid bill (or a received income) is being deleted: the bill is open again. */
+    @EventListener
+    @Transactional
+    public void onTransactionDeleting(TransactionDeletingEvent event) {
+        bills.findByUserIdAndTransactionId(event.userId(), event.transactionId()).ifPresent(bill -> {
+            bill.setStatus(BillInstance.Status.PENDING);
+            bill.setAmount(get(event.userId(), bill.getRecurringId()).getAmount());
+            bill.setTransactionId(null);
+            bill.setSettledAt(null);
+        });
     }
 
     /** Next N days (E04-04) plus anything overdue. */
@@ -325,8 +392,8 @@ public class RecurringService {
         return items.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Recurring item"));
     }
 
-    private BillInstance getBill(UUID userId, UUID id) {
-        return bills.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Bill"));
+    private BillInstance lockBill(UUID userId, UUID id) {
+        return bills.lockByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Bill"));
     }
 
     private Map<UUID, RecurringItem> itemsById(UUID userId) {

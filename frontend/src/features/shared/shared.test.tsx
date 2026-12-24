@@ -1,3 +1,5 @@
+import { sharedApi } from './api';
+import { GroupDetailPage } from './pages/GroupDetailPage';
 import { screen } from '@testing-library/react';
 import { renderWithProviders, mockFetch } from '@/test/utils';
 import { balanceText, equalShare, splitRemainder } from './utils';
@@ -28,5 +30,22 @@ describe('shared expenses', () => {
     expect(screen.getByText('Rs. 1,600')).toBeInTheDocument();
     expect(await screen.findByText('Room 7')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Join' })).toBeInTheDocument();
+  });
+});
+
+describe('what the others owe', () => {
+  const group = { id: 'g', name: 'Annex', createdBy: 'me', members: [], expenses: [], settlements: [], simplifiedDebts: [] };
+
+  it('tells the payer that this money is still counted as theirs', async () => {
+    vi.spyOn(sharedApi, 'detail').mockResolvedValue({ ...group, myBalance: 2000 });
+    renderWithProviders(<GroupDetailPage />);
+    expect(await screen.findByRole('note')).toHaveTextContent('You paid Rs. 2,000 for the others.');
+  });
+
+  it('says nothing when nobody owes me', async () => {
+    vi.spyOn(sharedApi, 'detail').mockResolvedValue({ ...group, myBalance: -500 });
+    renderWithProviders(<GroupDetailPage />);
+    expect(await screen.findByRole('heading', { name: 'Annex' })).toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });

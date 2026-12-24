@@ -40,7 +40,7 @@ export function TaskList() {
         <div role="group" aria-label="Due" className="flex flex-wrap gap-1 rounded-2xl border border-border/70 bg-surface p-1">
           {DUE_CHOICES.map((d) => (
             <button key={d.label} type="button" aria-pressed={(f.due ?? '') === d.value} onClick={() => set({ due: (d.value || undefined) as TaskFilter['due'] })}
-                    className={cn('rounded-xl px-3 py-1.5 text-sm font-medium transition', (f.due ?? '') === d.value ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-fg')}>
+                    className={cn('rounded-xl px-3 py-1.5 text-sm font-medium transition', (f.due ?? '') === d.value ? 'bg-brand text-brand-fg shadow-sm' : 'text-muted hover:text-fg')}>
               {d.label}
             </button>
           ))}

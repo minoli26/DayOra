@@ -4,6 +4,7 @@ import { GraduationCap, MapPin } from 'lucide-react';
 import { Badge, Card, CardHeader } from '@/components/ui';
 import { isoDate } from '@/lib/format';
 import { hhmm, SLOT_TYPE_LABEL, studyApi, studyKeys } from '../api';
+import { textTint } from '@/lib/tint';
 
 /** Today's lectures on the Today page (E09-03). */
 export function TodayClassesWidget() {
@@ -18,7 +19,7 @@ export function TodayClassesWidget() {
             <li key={c.slotId} className="flex items-start gap-3 text-sm">
               <span className="mt-1 h-8 w-1 rounded-full" style={{ backgroundColor: c.color }} aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{hhmm(c.startTime)} - {hhmm(c.endTime)} <span style={{ color: c.color }}>{c.moduleCode}</span></p>
+                <p className="font-medium">{hhmm(c.startTime)} - {hhmm(c.endTime)} <span style={textTint(c.color)}>{c.moduleCode}</span></p>
                 <p className="truncate text-xs text-muted">{c.moduleName}{c.venue && <> - <MapPin className="inline h-3 w-3" /> {c.venue}</>}</p>
               </div>
               <Badge>{SLOT_TYPE_LABEL[c.type]}</Badge>

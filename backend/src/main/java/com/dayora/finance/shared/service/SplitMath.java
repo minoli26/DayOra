@@ -54,21 +54,33 @@ public final class SplitMath {
         return result;
     }
 
-    /** Percentages that must add up to 100; rounding difference goes to the last member. */
+    /**
+     * Percentages that must add up to 100. Every share is rounded down and the leftover cents go, one each, to the
+     * members who lost most by the rounding, so shares add up exactly and are never negative.
+     */
     public static Map<UUID, BigDecimal> byPercent(BigDecimal total, Map<UUID, BigDecimal> percents) {
         BigDecimal sum = percents.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         if (sum.compareTo(BigDecimal.valueOf(100)) != 0) {
             throw new BadRequestException("SPLIT_MISMATCH", "Percentages must add up to 100 (now " + sum + ")");
         }
         Map<UUID, BigDecimal> result = new LinkedHashMap<>();
-        BigDecimal assigned = BigDecimal.ZERO;
-        List<UUID> keys = new ArrayList<>(percents.keySet());
-        for (int i = 0; i < keys.size(); i++) {
-            UUID k = keys.get(i);
-            BigDecimal share = i == keys.size() - 1 ? total.subtract(assigned)
-                    : total.multiply(percents.get(k)).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-            assigned = assigned.add(share);
-            result.put(k, Money.of(share));
+        Map<UUID, BigDecimal> lost = new LinkedHashMap<>();
+        BigDecimal leftover = total;
+        for (var e : percents.entrySet()) {
+            BigDecimal exact = total.multiply(e.getValue()).movePointLeft(2);
+            BigDecimal share = exact.setScale(2, RoundingMode.DOWN);
+            result.put(e.getKey(), Money.of(share));
+            lost.put(e.getKey(), exact.subtract(share));
+            leftover = leftover.subtract(share);
+        }
+        List<UUID> byLoss = new ArrayList<>(lost.keySet());
+        byLoss.sort(Comparator.comparing(lost::get, Comparator.reverseOrder())); // stable: ties keep their order
+        for (UUID k : byLoss) {
+            if (leftover.signum() <= 0) {
+                break;
+            }
+            result.merge(k, CENT, BigDecimal::add);
+            leftover = leftover.subtract(CENT);
         }
         return result;
     }

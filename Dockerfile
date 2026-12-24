@@ -20,8 +20,8 @@ COPY backend/src ./src
 RUN mvn -B -q package -DskipTests
 
 FROM eclipse-temurin:21-jre-jammy AS java
-FROM chrislusf/seaweedfs:latest AS storage
-FROM axllent/mailpit:latest AS mail
+FROM chrislusf/seaweedfs:4.55 AS storage
+FROM axllent/mailpit:v1.33.1 AS mail
 
 # ---- Everything together, on top of PostgreSQL 16 + pgvector (Debian) ----
 FROM pgvector/pgvector:pg16

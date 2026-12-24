@@ -5,6 +5,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import type { DateSelectArg, EventClickArg, EventContentArg, EventDropArg, EventInput } from '@fullcalendar/core';
 import { BookOpen, GraduationCap, Lock, MousePointerClick } from 'lucide-react';
 import { shortTitle, type PlanBlock, type PlanView } from '../api';
+import { solidTint } from '@/lib/tint';
 
 const PLUGINS = [timeGridPlugin, interactionPlugin];
 const HOUR_FORMAT = { hour: '2-digit', minute: '2-digit', hour12: false } as const;
@@ -102,13 +103,13 @@ function Content({ arg }: { arg: EventContentArg }) {
   if (!block) {
     return (
       <div className="planner-busy-box h-full overflow-hidden rounded-md border border-border bg-surface-2 px-1 py-0.5 text-[11px] leading-tight text-muted">
-        <span className="block truncate font-medium">{arg.event.title}</span><span className="opacity-80">{arg.timeText}</span>
+        <span className="block truncate font-medium">{arg.event.title}</span><span>{arg.timeText}</span>
       </div>
     );
   }
   const color = block.color ?? FALLBACK;
   const style = block.status === 'ACCEPTED'
-    ? { background: color, borderColor: color, color: '#ffffff' }
+    ? { background: solidTint(color), borderColor: color, color: '#ffffff' }
     : block.status === 'MISSED'
       ? { background: '#fee2e2', borderColor: '#ef4444', color: '#991b1b' }
       : { background: `${color}1f`, borderColor: color };
@@ -121,7 +122,7 @@ function Content({ arg }: { arg: EventContentArg }) {
         <span className="truncate">{block.moduleCode ?? (block.itemType === 'EXAM' ? 'Exam' : 'Study')}</span>
       </span>
       <span className="truncate font-medium">{shortTitle(block.title)}</span>
-      <span className="truncate opacity-80">{arg.timeText}{block.status === 'PROPOSED' ? ' · proposed' : block.status === 'MISSED' ? ' · missed' : ''}</span>
+      <span className="truncate">{arg.timeText}{block.status === 'PROPOSED' ? ' · proposed' : block.status === 'MISSED' ? ' · missed' : ''}</span>
     </div>
   );
 }

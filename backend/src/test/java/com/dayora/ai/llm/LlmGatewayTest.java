@@ -6,6 +6,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 
 import java.util.List;
+import com.dayora.support.FakeClaude;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,9 +15,33 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** The LLM gateway never fails a feature: without a key it is off, bad requests are not retried. */
 class LlmGatewayTest {
 
+    private static AnthropicLlmGateway gateway(String key, String url, String small, long seconds) {
+        return new AnthropicLlmGateway(key, url, "claude-opus-5-5", small, 2000, seconds, 2);
+    }
+
+    @Test
+    void readsTheAnswerBehindTheThinkingAndTriesAgainAfterAnOverload() {
+        try (FakeClaude claude = new FakeClaude().fails(529).says("Fine.")) {
+            assertThat(gateway("k", claude.url(), "", 20).complete(UUID.randomUUID(),
+                    LlmRequest.small("t", "s", "u", 50))).contains("Fine.");
+            assertThat(claude.requests()).hasSize(2);
+            assertThat(claude.requests().get(0).get("max_tokens").asInt()).isEqualTo(2050);
+        }
+    }
+
+    @Test
+    void allAttemptsTogetherStayWithinTheTimeLimit() {
+        try (FakeClaude claude = new FakeClaude().saysSlowly("a", 5000).saysSlowly("b", 5000)) {
+            long start = System.nanoTime();
+            assertThat(gateway("k", claude.url(), "", 1).complete(UUID.randomUUID(),
+                    LlmRequest.small("t", "s", "u", 50))).isEmpty();
+            assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).isLessThan(java.time.Duration.ofSeconds(3));
+        }
+    }
+
     @Test
     void withoutKeyTheGatewayIsOffAndAnswersNothing() {
-        AnthropicLlmGateway off = new AnthropicLlmGateway("", "claude-opus-5-5", "claude-haiku-5-5", 60, 2);
+        AnthropicLlmGateway off = gateway("", "http://localhost", "claude-haiku-5-5", 60);
         assertThat(off.enabled()).isFalse();
         assertThat(off.chatModel(LlmRequest.Tier.LARGE, 100)).isNull();
         assertThat(off.complete(UUID.randomUUID(), LlmRequest.small("t", "s", "u", 50))).isEmpty();
@@ -24,10 +49,10 @@ class LlmGatewayTest {
 
     @Test
     void tiersPickTheModel() {
-        AnthropicLlmGateway g = new AnthropicLlmGateway("", "claude-opus-5-5", "claude-haiku-5-5", 60, 2);
+        AnthropicLlmGateway g = gateway("", "http://localhost", "claude-haiku-5-5", 60);
         assertThat(g.modelFor(LlmRequest.Tier.LARGE)).isEqualTo("claude-opus-5-5");
         assertThat(g.modelFor(LlmRequest.Tier.SMALL)).isEqualTo("claude-haiku-5-5");
-        assertThat(new AnthropicLlmGateway("", "claude-opus-5-5", "", 60, 2).modelFor(LlmRequest.Tier.SMALL))
+        assertThat(gateway("", "http://localhost", "", 60).modelFor(LlmRequest.Tier.SMALL))
                 .isEqualTo("claude-opus-5-5");
     }
 

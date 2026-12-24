@@ -14,10 +14,10 @@ import com.dayora.auth.repository.PasswordResetTokenRepository;
 import com.dayora.auth.repository.RefreshTokenRepository;
 import com.dayora.auth.repository.UserProfileRepository;
 import com.dayora.auth.repository.UserRepository;
-import com.dayora.common.config.DayoraProperties;
 import com.dayora.common.exception.BadRequestException;
 import com.dayora.common.exception.ConflictException;
 import com.dayora.common.exception.UnauthorizedException;
+import com.dayora.common.security.limit.RateLimiter;
 import com.dayora.common.time.AppClock;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,12 +27,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.UUID;
 
 /** Register, login, refresh, logout and password reset (E01-01 .. E01-04). */
 @Service
 public class AuthService {
 
     static final Duration RESET_TTL = Duration.ofMinutes(30);
+    static final int RESET_EMAILS_PER_HOUR = 5;
     private static final String INVALID_LOGIN = "Invalid email or password";
 
     private final UserRepository users;
@@ -45,12 +47,15 @@ public class AuthService {
     private final ApplicationEventPublisher events;
     private final ProfileService profileService;
     private final AppClock clock;
-    private final Duration refreshTtl;
+    private final SessionService sessions;
+    private final RateLimiter limiter;
+    /** Compared when the account does not exist, so that answer takes as long as a wrong password. */
+    private final String unknownUserHash;
 
     public AuthService(UserRepository users, UserProfileRepository profiles, RefreshTokenRepository refreshTokens,
                        PasswordResetTokenRepository resetTokens, PasswordEncoder passwordEncoder, JwtService jwt,
                        AuthMailer mailer, ApplicationEventPublisher events, ProfileService profileService,
-                       AppClock clock, DayoraProperties props) {
+                       AppClock clock, SessionService sessions, RateLimiter limiter) {
         this.users = users;
         this.profiles = profiles;
         this.refreshTokens = refreshTokens;
@@ -61,7 +66,9 @@ public class AuthService {
         this.events = events;
         this.profileService = profileService;
         this.clock = clock;
-        this.refreshTtl = Duration.ofDays(props.jwt().refreshTokenDays());
+        this.sessions = sessions;
+        this.limiter = limiter;
+        this.unknownUserHash = passwordEncoder.encode(Tokens.random());
     }
 
     @Transactional
@@ -81,26 +88,30 @@ public class AuthService {
         profiles.save(profile);
 
         events.publishEvent(new UserRegisteredEvent(user.getId(), user.getEmail(), user.getName()));
-        return issueTokens(user);
+        return issueTokens(user, UUID.randomUUID());
     }
 
     @Transactional
     public TokenResponse login(LoginRequest req) {
-        User user = users.findByEmailIgnoreCase(normalise(req.email()))
-                .filter(User::isEnabled)
-                .filter(u -> passwordEncoder.matches(req.password(), u.getPasswordHash()))
-                .orElseThrow(() -> new UnauthorizedException("INVALID_CREDENTIALS", INVALID_LOGIN));
-        return issueTokens(user);
+        User user = users.findByEmailIgnoreCase(normalise(req.email())).filter(User::isEnabled).orElse(null);
+        boolean correct = passwordEncoder.matches(req.password(), user == null ? unknownUserHash : user.getPasswordHash());
+        if (user == null || !correct) {
+            throw new UnauthorizedException("INVALID_CREDENTIALS", INVALID_LOGIN);
+        }
+        return issueTokens(user, UUID.randomUUID());
     }
 
-    /** Rotates the refresh token. Re-using a revoked token revokes every session of that user. */
+    /** Rotates the refresh token. Re-using a replaced token ends every session of that user. */
     @Transactional(noRollbackFor = UnauthorizedException.class)
     public TokenResponse refresh(String rawRefreshToken) {
         Instant now = clock.now();
-        RefreshToken token = refreshTokens.findByTokenHash(Tokens.sha256(rawRefreshToken))
+        RefreshToken token = refreshTokens.lockByTokenHash(Tokens.sha256(rawRefreshToken))
                 .orElseThrow(() -> new UnauthorizedException("INVALID_REFRESH_TOKEN", "Session expired"));
         if (token.getRevokedAt() != null) {
-            refreshTokens.revokeAllForUser(token.getUserId(), now);
+            // a device that was signed out may still try its last token; in an open session it means the token was copied
+            if (sessions.isOpen(token.getSessionId())) {
+                sessions.endAll(token.getUserId(), null);
+            }
             throw new UnauthorizedException("INVALID_REFRESH_TOKEN", "Session expired");
         }
         if (!token.isActive(now)) {
@@ -109,19 +120,24 @@ public class AuthService {
         token.setRevokedAt(now);
         User user = users.findById(token.getUserId()).filter(User::isEnabled)
                 .orElseThrow(() -> new UnauthorizedException("INVALID_REFRESH_TOKEN", "Session expired"));
-        return issueTokens(user);
+        return issueTokens(user, token.getSessionId());
     }
 
     @Transactional
     public void logout(String rawRefreshToken) {
-        refreshTokens.findByTokenHash(Tokens.sha256(rawRefreshToken))
-                .filter(t -> t.getRevokedAt() == null)
-                .ifPresent(t -> t.setRevokedAt(clock.now()));
+        refreshTokens.findByTokenHash(Tokens.sha256(rawRefreshToken)).ifPresent(t -> sessions.end(t.getSessionId()));
     }
 
-    /** Always succeeds so the endpoint cannot be used to discover which emails have accounts. */
+    /**
+     * Always succeeds so the endpoint cannot be used to discover which emails have accounts. Nobody gets more than a few
+     * emails per hour.
+     */
     @Transactional
     public void forgotPassword(ForgotPasswordRequest req) {
+        if (!limiter.hit("reset-email:" + Tokens.sha256(normalise(req.email())), RESET_EMAILS_PER_HOUR,
+                Duration.ofHours(1)).allowed()) {
+            return;
+        }
         users.findByEmailIgnoreCase(normalise(req.email())).filter(User::isEnabled).ifPresent(user -> {
             String raw = Tokens.random();
             PasswordResetToken token = new PasswordResetToken();
@@ -136,24 +152,19 @@ public class AuthService {
     @Transactional
     public void resetPassword(ResetPasswordRequest req) {
         Instant now = clock.now();
-        PasswordResetToken token = resetTokens.findByTokenHash(Tokens.sha256(req.token()))
+        PasswordResetToken token = resetTokens.lockByTokenHash(Tokens.sha256(req.token()))
                 .filter(t -> t.isUsable(now))
                 .orElseThrow(() -> new BadRequestException("INVALID_RESET_TOKEN",
                         "This reset link is invalid or has expired"));
-        token.setUsedAt(now);
+        resetTokens.cancelOpen(token.getUserId(), now); // this link and any older one
         User user = users.findById(token.getUserId()).orElseThrow();
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
-        refreshTokens.revokeAllForUser(user.getId(), now);
+        sessions.endAll(user.getId(), null);
     }
 
-    private TokenResponse issueTokens(User user) {
-        String raw = Tokens.random();
-        RefreshToken refresh = new RefreshToken();
-        refresh.setUserId(user.getId());
-        refresh.setTokenHash(Tokens.sha256(raw));
-        refresh.setExpiresAt(clock.now().plus(refreshTtl));
-        refreshTokens.save(refresh);
-        return new TokenResponse(jwt.issueAccessToken(user), raw, jwt.accessTokenSeconds(),
+    private TokenResponse issueTokens(User user, UUID sessionId) {
+        return new TokenResponse(jwt.issueAccessToken(user, sessionId),
+                sessions.issueRefreshToken(user.getId(), sessionId), jwt.accessTokenSeconds(),
                 profileService.toDto(user));
     }
 

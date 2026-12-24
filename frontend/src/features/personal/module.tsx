@@ -1,24 +1,19 @@
 import { ListChecks, ListPlus, Repeat, ShoppingCart, Sprout } from 'lucide-react';
 import type { FeatureModule } from '@/app/registry';
-import { PersonalTasksPage } from './pages/PersonalTasksPage';
-import { RoutinesPage } from './pages/RoutinesPage';
-import { HabitsPage } from './pages/HabitsPage';
-import { ShoppingPage } from './pages/ShoppingPage';
-import { ListsPage } from './pages/ListsPage';
-import { ListPage } from './pages/ListPage';
 import { useListNav } from './lists';
 import { TodayPersonalWidget } from './widgets/TodayPersonalWidget';
+import { lazyPage } from '@/app/lazyPage';
 
 /** E17 Personal - to-dos, routines, habits, the shopping list and the user's own lists. */
 const personalModule: FeatureModule = {
   id: 'personal',
   routes: [
-    { path: 'todos', element: <PersonalTasksPage /> },
-    { path: 'routines', element: <RoutinesPage /> },
-    { path: 'habits', element: <HabitsPage /> },
-    { path: 'shopping', element: <ShoppingPage /> },
-    { path: 'lists', element: <ListsPage /> },
-    { path: 'lists/:id', element: <ListPage /> },
+    { path: 'todos', element: lazyPage(() => import('./pages/PersonalTasksPage'), 'PersonalTasksPage') },
+    { path: 'routines', element: lazyPage(() => import('./pages/RoutinesPage'), 'RoutinesPage') },
+    { path: 'habits', element: lazyPage(() => import('./pages/HabitsPage'), 'HabitsPage') },
+    { path: 'shopping', element: lazyPage(() => import('./pages/ShoppingPage'), 'ShoppingPage') },
+    { path: 'lists', element: lazyPage(() => import('./pages/ListsPage'), 'ListsPage') },
+    { path: 'lists/:id', element: lazyPage(() => import('./pages/ListPage'), 'ListPage') },
   ],
   nav: [
     { to: '/todos', label: 'To-dos', description: 'Personal tasks for today and this week', icon: ListChecks, order: 400, section: 'personal' },

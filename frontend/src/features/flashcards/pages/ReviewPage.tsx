@@ -7,10 +7,10 @@ import { cn } from '@/lib/cn';
 import { flashcardApi, intervalLabel, RATING_LABEL, sm2, type Rating } from '../api';
 
 const RATINGS: { rating: Rating; className: string }[] = [
-  { rating: 'AGAIN', className: 'bg-danger text-white' },
-  { rating: 'HARD', className: 'bg-warning text-white' },
+  { rating: 'AGAIN', className: 'bg-danger text-white dark:text-slate-950' },
+  { rating: 'HARD', className: 'bg-warning text-white dark:text-slate-950' },
   { rating: 'GOOD', className: 'bg-brand text-brand-fg' },
-  { rating: 'EASY', className: 'bg-success text-white' },
+  { rating: 'EASY', className: 'bg-success text-white dark:text-slate-950' },
 ];
 
 /** E13-03: review due cards; the rating schedules the next review with SM-2. */

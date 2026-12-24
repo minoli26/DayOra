@@ -120,7 +120,7 @@ export function OnboardingPage() {
                   <span className="block text-xs text-muted">{a.tagline}</span>
                 </span>
                 <span className={cn('flex h-5 w-5 items-center justify-center rounded-md border',
-                  active ? 'border-brand bg-brand text-white' : 'border-border')}>
+                  active ? 'border-brand bg-brand text-brand-fg' : 'border-border')}>
                   {active && <Check className="h-3.5 w-3.5" />}
                 </span>
               </button>

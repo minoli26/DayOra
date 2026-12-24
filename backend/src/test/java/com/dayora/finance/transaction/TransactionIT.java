@@ -1,6 +1,7 @@
 package com.dayora.finance.transaction;
 
 import com.dayora.support.AbstractIntegrationTest;
+import com.dayora.support.FakeS3;
 import com.dayora.support.TestUsers;
 import com.dayora.support.TestUsers.TestUser;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -25,6 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** E02-01 .. E02-09 and data isolation (E01-08) against a real PostgreSQL. */
 class TransactionIT extends AbstractIntegrationTest {
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    software.amazon.awssdk.services.s3.S3Client s3;
 
     private TestUser user;
 
@@ -211,6 +215,13 @@ class TransactionIT extends AbstractIntegrationTest {
         String key = upload.get("key").asText();
         assertThat(key).startsWith("users/" + user.id() + "/receipts/");
 
+        FakeS3 files = new FakeS3(s3);
+        assertThat(call(put("/api/transactions/" + id + "/receipt"), Map.of("key", key), 400).get("code").asText())
+                .isEqualTo("FILE_MISSING");
+        files.put(key, "<html><script>alert(1)</script></html>".getBytes());
+        assertThat(call(put("/api/transactions/" + id + "/receipt"), Map.of("key", key), 400).get("code").asText())
+                .isEqualTo("FILE_TYPE_NOT_ALLOWED");
+        files.put(key, FakeS3.PNG);
         JsonNode attached = call(put("/api/transactions/" + id + "/receipt"), Map.of("key", key), 200);
         assertThat(attached.get("hasReceipt").asBoolean()).isTrue();
         assertThat(attached.get("receiptUrl").asText()).contains("X-Amz-Signature");

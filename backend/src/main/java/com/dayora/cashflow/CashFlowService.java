@@ -91,7 +91,8 @@ public class CashFlowService {
             implements Serializable {
     }
 
-    @Cacheable(cacheNames = CACHE, key = "#userId + ':' + @appClock.today()")
+    @Cacheable(cacheNames = CACHE,
+            key = "#userId + ':' + @userCacheVersions.of('cashFlow', #userId) + ':' + @appClock.today()")
     public Overview overview(UUID userId) {
         LocalDate today = clock.today();
         CashFlowSettingsService.Values config = settings.values(userId);

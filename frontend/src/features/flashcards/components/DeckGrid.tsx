@@ -5,6 +5,7 @@ import { Layers, Plus } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, ErrorBanner, Spinner } from '@/components/ui';
 import { flashcardApi } from '../api';
 import { DeckModal } from './DeckModal';
+import { textTint } from '@/lib/tint';
 
 /** Decks with due / new counts (E13-01). With moduleId it shows that module's decks. */
 export function DeckGrid({ moduleId }: { moduleId?: string }) {
@@ -21,7 +22,7 @@ export function DeckGrid({ moduleId }: { moduleId?: string }) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((d) => (
             <Card key={d.id} className="flex flex-col border-t-4" style={{ borderTopColor: d.module?.color ?? '#64748b' }}>
-              <p className="text-xs font-semibold" style={{ color: d.module?.color }}>{d.module?.code ?? 'Topic'}</p>
+              <p className="text-xs font-semibold" style={textTint(d.module?.color)}>{d.module?.code ?? 'Topic'}</p>
               <Link to={`/flashcards/${d.id}`} className="mt-1 font-semibold hover:text-brand">{d.name}</Link>
               <p className="mt-1 text-xs text-muted">{d.totalCards} cards</p>
               <div className="mt-3 flex flex-wrap gap-2">

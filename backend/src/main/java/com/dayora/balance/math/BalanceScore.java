@@ -15,7 +15,8 @@ import java.util.Map;
  * is left out of the overall score in the same way.
  * <pre>
  * Financial health = 100 x (0.6 budget adherence + 0.4 savings pace)
- *     adherence per budget = 1 when spending stays within the limit, else 1 - overspend / limit (at least 0)
+ *     adherence per budget = 1 when spending so far in its week or month stays within the limit,
+ *                            else 1 - overspend / limit (at least 0)
  *     savings pace per goal = saved / expected by the end of the week (at most 1)
  * Productivity     = 100 x tasks, assignments and personal to-dos done on time / those due
  * Learning         = 100 x (0.6 study vs plan + 0.4 quiz average)
@@ -152,7 +153,7 @@ public final class BalanceScore {
                 .max(Comparator.comparingDouble(b -> b.spent() - b.limit())).orElse(null);
         if (worst != null) {
             return new Suggestion(d.dimension(), d.score(), "Bring " + worst.name() + " back within budget",
-                    String.format(Locale.ROOT, "You spent Rs. %,.0f on %s against a limit of Rs. %,.0f for these days.",
+                    String.format(Locale.ROOT, "You spent Rs. %,.0f on %s against a limit of Rs. %,.0f.",
                             worst.spent(), worst.name(), worst.limit()),
                     "Set a daily amount for " + worst.name() + " for the rest of the week and check it each evening.",
                     "/budgets");

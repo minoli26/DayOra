@@ -73,7 +73,7 @@ class RateLimitTest {
         ApiRateLimitFilter filter = new ApiRateLimitFilter(limiter, new ObjectMapper().registerModule(new JavaTimeModule()), 2, 1);
         for (int user = 0; user < 2; user++) {
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                    new AuthPrincipal(UUID.randomUUID(), "x@y.lk", "USER"), null, List.of()));
+                    new AuthPrincipal(UUID.randomUUID(), "x@y.lk", "USER", null), null, List.of()));
             assertThat(status(filter, "/api/today")).isEqualTo(200);
             assertThat(status(filter, "/api/today")).isEqualTo(200);
             assertThat(status(filter, "/api/today")).isEqualTo(429);

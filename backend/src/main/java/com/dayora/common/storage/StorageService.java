@@ -4,29 +4,30 @@ import com.dayora.common.config.DayoraProperties;
 import com.dayora.common.exception.BadRequestException;
 import com.dayora.common.exception.NotFoundException;
 import com.dayora.common.time.AppClock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * File storage on S3 / MinIO (E00-10).
@@ -41,6 +42,9 @@ public class StorageService {
 
     private static final Logger log = LoggerFactory.getLogger(StorageService.class);
     private static final Pattern FOLDER = Pattern.compile("^[a-z][a-z0-9-]{1,30}$");
+
+    /** Enough of a file to recognise its type. */
+    private static final int SNIFF_BYTES = 64 * 1024;
 
     private final S3Client s3;
     private final S3Presigner presigner;
@@ -69,7 +73,7 @@ public class StorageService {
      * materials accept slides and documents up to 25 MB (E12-01).
      */
     public PresignedUpload presignUpload(UUID userId, String folder, String fileName, String contentType,
-                                         long sizeBytes, java.util.Collection<String> allowedTypes, long maxBytes) {
+                                         long sizeBytes, Collection<String> allowedTypes, long maxBytes) {
         validate(folder, contentType, sizeBytes, allowedTypes, maxBytes);
         String key = userPrefix(userId) + folder + "/" + UUID.randomUUID() + "-" + sanitize(fileName);
         Duration ttl = Duration.ofMinutes(props.presignMinutes());
@@ -102,6 +106,48 @@ public class StorageService {
         return s3.getObjectAsBytes(GetObjectRequest.builder().bucket(props.bucket()).key(key).build()).asByteArray();
     }
 
+    /**
+     * Checks a file the browser says it has uploaded before it is attached to anything: it exists, came through the
+     * upload URL of this feature, is not too large, and its content really is one of the allowed types. The type the
+     * browser names is only a claim.
+     *
+     * @param contentType the type the file must have, or null when any of {@code allowedTypes} will do
+     */
+    public void requireUploaded(UUID userId, String folder, String key, String contentType,
+                                Collection<String> allowedTypes, long maxBytes) {
+        requireOwned(userId, key);
+        if (!key.startsWith(userPrefix(userId) + folder + "/")) {
+            throw new BadRequestException("INVALID_KEY", "Upload the file here first, then add it");
+        }
+        byte[] start;
+        try {
+            var head = s3.headObject(HeadObjectRequest.builder().bucket(props.bucket()).key(key).build());
+            if (head.contentLength() != null && head.contentLength() > maxBytes) {
+                throw new BadRequestException("FILE_TOO_LARGE",
+                        "The file can be at most " + (maxBytes / (1024 * 1024)) + " MB");
+            }
+            start = s3.getObjectAsBytes(GetObjectRequest.builder().bucket(props.bucket()).key(key)
+                    .range("bytes=0-" + (SNIFF_BYTES - 1)).build()).asByteArray();
+        } catch (S3Exception e) {
+            if (e.statusCode() == 404 || e.statusCode() == 416) { // missing, or empty
+                throw new BadRequestException("FILE_MISSING", "The upload did not finish. Please try again.");
+            }
+            throw e;
+        }
+        boolean ok = contentType != null ? FileTypes.matches(start, contentType)
+                : allowedTypes.stream().anyMatch(t -> FileTypes.matches(start, t));
+        if (!ok) {
+            throw new BadRequestException("FILE_TYPE_NOT_ALLOWED",
+                    "The content of this file does not match its type. Save it again in the right format.");
+        }
+    }
+
+    /** {@link #requireUploaded(UUID, String, String, String, Collection, long)} for a picture. */
+    public void requireUploadedImage(UUID userId, String folder, String key) {
+        requireUploaded(userId, folder, key, null,
+                props.allowedTypes().stream().filter(t -> t.startsWith("image/")).toList(), props.maxFileBytes());
+    }
+
     /** Stores a file the server made itself (the demo lecture PDF, E00-11 + E12). Returns its key. */
     public String store(UUID userId, String folder, String fileName, String contentType, byte[] bytes) {
         validate(folder, contentType, bytes.length, java.util.List.of(contentType), Math.max(1, bytes.length));
@@ -113,11 +159,12 @@ public class StorageService {
 
     public void delete(UUID userId, String key) {
         requireOwned(userId, key);
-        try {
-            s3.deleteObject(DeleteObjectRequest.builder().bucket(props.bucket()).key(key).build());
-        } catch (RuntimeException e) {
-            log.warn("Could not delete object {}: {}", key, e.getMessage());
-        }
+        remove(key);
+    }
+
+    /** Deletes one file. Throws when storage can't be reached. */
+    void remove(String key) {
+        s3.deleteObject(DeleteObjectRequest.builder().bucket(props.bucket()).key(key).build());
     }
 
     /** Deletes every file of a user (E29-03). Throws when storage can't be reached, so the caller can try again. */
@@ -146,7 +193,7 @@ public class StorageService {
         validate(folder, contentType, sizeBytes, props.allowedTypes(), props.maxFileBytes());
     }
 
-    void validate(String folder, String contentType, long sizeBytes, java.util.Collection<String> allowedTypes,
+    void validate(String folder, String contentType, long sizeBytes, Collection<String> allowedTypes,
                   long maxBytes) {
         if (folder == null || !FOLDER.matcher(folder).matches()) {
             throw new BadRequestException("INVALID_FOLDER", "Invalid upload folder");

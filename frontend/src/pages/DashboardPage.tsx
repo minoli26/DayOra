@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlarmClock, ArrowRight, CalendarCheck2, CalendarDays, Flag, Gauge, LayoutDashboard, Sun, type LucideIcon } from 'lucide-react';
 import { dashboardWidgets, type ResolvedWidget } from '@/app/registry';
 import { AREAS, areaBySection, areaPath, useEnabledAreas, type Area } from '@/app/areas';
-import { EmptyState } from '@/components/ui';
+import { CardBoundary, EmptyState } from '@/components/ui';
 import { useToday, useNow } from '@/features/today/hooks';
 import { dayFacts } from '@/features/today/utils';
 import { useAuthStore } from '@/stores/authStore';
@@ -96,7 +96,7 @@ function WidgetGroup({ group }: { group: Group }) {
                  s === 2 && 'md:col-span-2 lg:row-span-2',
                  ACCENT[areaBySection(section)?.section ?? ''])}
                style={{ animationDelay: `${i * 60}ms` }}>
-            <Widget />
+            <CardBoundary><Widget /></CardBoundary>
           </div>
         ))}
       </div>
@@ -113,11 +113,11 @@ function Hero({ areas }: { areas: Area[] }) {
   const facts = data ? dayFacts(data, now) : null;
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-600 via-teal-700 to-indigo-700 p-6 text-white shadow-glow sm:p-8">
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-teal-700 to-indigo-700 p-6 text-white shadow-glow sm:p-8">
       <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" aria-hidden />
       <div className="pointer-events-none absolute -bottom-24 right-24 h-56 w-56 rounded-full bg-white/10 blur-2xl" aria-hidden />
       <div className="relative">
-        <p className="flex items-center gap-2 text-sm font-medium text-white/80">
+        <p className="flex items-center gap-2 text-sm font-medium text-white/90">
           <CalendarDays className="h-4 w-4" />
           {today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
@@ -143,7 +143,7 @@ function Hero({ areas }: { areas: Area[] }) {
               const Icon = s.icon;
               return (
                 <Link key={s.code} to={areaPath(s)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/25">
+                      className="inline-flex items-center gap-1.5 rounded-full bg-black/15 px-3.5 py-1.5 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-black/25">
                   <Icon className="h-4 w-4" /> {s.label} <ArrowRight className="h-3.5 w-3.5 opacity-70" />
                 </Link>
               );
@@ -158,11 +158,11 @@ function Hero({ areas }: { areas: Area[] }) {
 function Fact({ icon: Icon, label, value, hint, to, warn }: { icon: LucideIcon; label: string; value: string; hint?: ReactNode; to?: string; warn?: boolean }) {
   const body = (
     <>
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/75"><Icon className="h-3.5 w-3.5" aria-hidden />{label}</p>
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/90"><Icon className="h-3.5 w-3.5" aria-hidden />{label}</p>
       <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug sm:text-base">{value}</p>
-      {hint && <p className={cn('mt-0.5 truncate text-xs', warn ? 'font-semibold text-amber-200' : 'text-white/75')}>{hint}</p>}
+      {hint && <p className={cn('mt-0.5 truncate text-xs', warn ? 'font-semibold text-amber-200' : 'text-white/90')}>{hint}</p>}
     </>
   );
-  const cls = 'block min-w-0 rounded-2xl bg-white/15 p-3 ring-1 ring-white/20 backdrop-blur transition';
-  return to ? <Link to={to} className={cn(cls, 'hover:bg-white/25')}>{body}</Link> : <div className={cls}>{body}</div>;
+  const cls = 'block min-w-0 rounded-2xl bg-black/15 p-3 ring-1 ring-white/20 backdrop-blur transition';
+  return to ? <Link to={to} className={cn(cls, 'hover:bg-black/25')}>{body}</Link> : <div className={cls}>{body}</div>;
 }

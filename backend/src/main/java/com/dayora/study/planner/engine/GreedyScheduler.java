@@ -25,7 +25,8 @@ import java.util.UUID;
  * left divided by the study time still possible before the deadline (at most 1). With time to spare the key is the
  * priority; an item that needs every remaining chance (r = 1) goes next. So the most important item leads, but an item that is running out of time is not
  * starved by a more important one due later. For every block it tries each quarter hour inside the free
- * intervals and keeps the start with the lowest penalty.
+ * intervals and keeps the start with the lowest penalty. When no full block fits any more, shorter ones (down to
+ * 30 minutes) are tried before the rest is reported as not planned.
  * <p>
  * <b>Hard constraints</b> (a start is never used when one fails): inside free time (lectures, shifts, meetings,
  * routines, other events and the sleep window are already removed by the calendar), ends before the deadline,
@@ -45,6 +46,8 @@ import java.util.UUID;
 public final class GreedyScheduler {
 
     static final int STEP_MINUTES = 15;
+    /** Study time shorter than this is not worth a block of its own, unless that is all the work left. */
+    static final int SHORTEST_MINUTES = 30;
     static final LocalTime LATE = LocalTime.of(22, 30);
 
     private GreedyScheduler() {
@@ -108,6 +111,10 @@ public final class GreedyScheduler {
             int len = Math.min(prefs.blockMinutes(), roundUp(remaining));
             Candidate best = best(item, len, slots, load, itemDays.getOrDefault(item.id(), Set.of()), prefs,
                     zone, now);
+            while (best == null && len - STEP_MINUTES >= SHORTEST_MINUTES) { // a shorter block is better than none
+                len -= STEP_MINUTES;
+                best = best(item, len, slots, load, itemDays.getOrDefault(item.id(), Set.of()), prefs, zone, now);
+            }
             if (best == null) {
                 short_.add(new Shortfall(item, remaining));
                 left.remove(item.id());

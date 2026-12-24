@@ -39,6 +39,7 @@ import java.util.stream.Collectors;
 @Component
 public class AssistantToolbox {
 
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ENGLISH);
     private static final Set<SourceType> DEADLINES = EnumSet.of(SourceType.ASSIGNMENT,
             SourceType.EXAM, SourceType.WORK_TASK, SourceType.PERSONAL_TASK,
@@ -84,7 +85,7 @@ public class AssistantToolbox {
 
     public String safeToSpend(UUID userId) {
         var s = cashFlow.overview(userId).safeToSpend();
-        String until = " until the next income on " + s.nextIncome() + (s.assumed() ? " (assumed date)" : "");
+        String until = " until the next income on " + DAY.format(s.nextIncome()) + (s.assumed() ? " (assumed date)" : "");
         String after = " after bills " + Money.rs(s.fixedPayments()) + ", savings " + Money.rs(s.savings())
                 + " and a buffer of " + Money.rs(s.buffer());
         if (s.available() == null || s.available().signum() <= 0) {
@@ -104,7 +105,7 @@ public class AssistantToolbox {
         var slots = calendar.freeIntervals(userId, start, start.plusDays(d - 1L), Duration.ofMinutes(min),
                 Duration.ofMinutes(10));
         if (slots.isEmpty()) {
-            return "No free time of " + min + " minutes or more between " + start + " and " + start.plusDays(d - 1L) + ".";
+            return "No free time of " + min + " minutes or more between " + DAY.format(start) + " and " + DAY.format(start.plusDays(d - 1L)) + ".";
         }
         return "Free time (at least " + min + " min): " + slots.stream().limit(12)
                 .map(i -> WHEN.format(i.start().atZone(zone)) + "–" + i.end().atZone(zone).toLocalTime()

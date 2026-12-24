@@ -27,7 +27,7 @@ export const AREAS: Area[] = [
   {
     code: 'MONEY', section: 'finance', slug: 'money', label: 'Money', icon: Wallet,
     tagline: 'Spending, budgets, bills and savings goals.',
-    tile: 'bg-teal-500/15 text-teal-600 dark:text-teal-300', hero: 'from-teal-600 to-emerald-600',
+    tile: 'bg-teal-500/15 text-teal-600 dark:text-teal-300', hero: 'from-teal-700 to-emerald-700',
   },
   {
     code: 'STUDY', section: 'study', slug: 'study', label: 'Study', icon: BookOpen,
@@ -37,12 +37,12 @@ export const AREAS: Area[] = [
   {
     code: 'WORK', section: 'work', slug: 'work', label: 'Work', icon: Briefcase,
     tagline: 'Tasks, projects, meetings, shifts and time tracking.',
-    tile: 'bg-amber-500/15 text-amber-600 dark:text-amber-300', hero: 'from-amber-500 to-orange-600',
+    tile: 'bg-amber-500/15 text-amber-600 dark:text-amber-300', hero: 'from-orange-700 to-amber-800',
   },
   {
     code: 'PERSONAL', section: 'personal', slug: 'personal', label: 'Personal', icon: Sprout,
     tagline: 'To-dos, routines, habits and your shopping list.',
-    tile: 'bg-rose-500/15 text-rose-600 dark:text-rose-300', hero: 'from-rose-500 to-pink-600',
+    tile: 'bg-rose-500/15 text-rose-600 dark:text-rose-300', hero: 'from-rose-700 to-pink-700',
   },
 ];
 

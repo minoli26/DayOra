@@ -24,7 +24,7 @@ export function SpendingShifts({ items }: { items: CategoryCorrelation[] }) {
               <li key={c.categoryId}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-semibold">{c.category}{c.parent && <span className="ml-1 text-xs font-normal text-muted">in {c.parent}</span>}</p>
-                  <span className={`inline-flex items-center gap-1 text-xs font-bold ${more ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-600 dark:text-emerald-300'}`}>
+                  <span className={`inline-flex items-center gap-1 text-xs font-bold ${more ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
                     {more ? <TrendingUp className="h-3.5 w-3.5" aria-hidden /> : <TrendingDown className="h-3.5 w-3.5" aria-hidden />}
                     {more ? '+' : '-'}{formatLKR(Math.abs(busy - calm))} on busy days
                   </span>

@@ -12,7 +12,6 @@ import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.stereotype.Component;
 
-import java.security.Principal;
 import java.util.Optional;
 
 /**
@@ -38,7 +37,12 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         }
         StompCommand command = acc.getCommand();
         if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
-            acc.setUser(authenticate(acc.getFirstNativeHeader("Authorization")));
+            AuthPrincipal p = authenticate(acc.getFirstNativeHeader("Authorization"));
+            String name = p.userId().toString();
+            acc.setUser(() -> name);
+            if (p.sessionId() != null && acc.getSessionAttributes() != null) {
+                acc.getSessionAttributes().put(LiveSessions.LOGIN_SESSION, p.sessionId());
+            }
         } else if (command == StompCommand.SUBSCRIBE) {
             if (acc.getUser() == null || !USER_QUEUE.equals(acc.getDestination())) {
                 throw new MessageDeliveryException("Not allowed to subscribe to " + acc.getDestination());
@@ -49,14 +53,13 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         return message;
     }
 
-    private Principal authenticate(String header) {
+    private AuthPrincipal authenticate(String header) {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7).trim();
             Optional<AuthPrincipal> p = authenticators.orderedStream().map(a -> a.authenticate(token))
                     .flatMap(Optional::stream).findFirst();
             if (p.isPresent()) {
-                String name = p.get().userId().toString();
-                return () -> name;
+                return p.get();
             }
         }
         throw new MessageDeliveryException("Please log in");

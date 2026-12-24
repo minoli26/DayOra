@@ -2,8 +2,6 @@ package com.dayora.assistant.service;
 
 import com.dayora.ai.llm.AiUsage;
 import com.dayora.ai.llm.AnthropicLlmGateway;
-import com.dayora.ai.llm.LlmRequest;
-import com.dayora.assistant.privacy.PrivacyFilter;
 import com.dayora.assistant.tools.AssistantToolbox;
 import com.dayora.assistant.tools.UserTools;
 import com.dayora.auth.UserDirectory;
@@ -15,27 +13,12 @@ import com.dayora.finance.transaction.dto.TransactionDtos.TransactionRequest;
 import com.dayora.finance.transaction.service.TransactionService;
 import com.dayora.personal.domain.PersonalTask;
 import com.dayora.personal.service.PersonalTaskService;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.ai.anthropic.AnthropicChatModel;
-import org.springframework.ai.anthropic.AnthropicChatOptions;
-import org.springframework.ai.chat.messages.AssistantMessage;
-import org.springframework.ai.chat.messages.Message;
-import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.support.ToolCallbacks;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -47,8 +30,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * E27 the conversational assistant. With an API key, Claude answers and calls the tools for every number (E27-01,
@@ -58,11 +46,10 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class AssistantService {
 
-    private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int HISTORY_TURNS = 8;
 
-    private final AnthropicLlmGateway llm;
+    private final AssistantModel model;
     private final AiUsage usage;
     private final AssistantToolbox toolbox;
     private final TransactionService transactions;
@@ -70,17 +57,11 @@ public class AssistantService {
     private final UserDirectory users;
     private final JdbcTemplate jdbc;
     private final AppClock clock;
-    private final LlmRequest.Tier tier;
-    private final int maxTokens;
-    private final long timeoutSeconds;
 
-    public AssistantService(AnthropicLlmGateway llm, AiUsage usage, AssistantToolbox toolbox,
+    public AssistantService(AssistantModel model, AiUsage usage, AssistantToolbox toolbox,
                             TransactionService transactions, PersonalTaskService tasks, UserDirectory users,
-                            JdbcTemplate jdbc, AppClock clock,
-                            @Value("${dayora.assistant.tier:SMALL}") LlmRequest.Tier tier,
-                            @Value("${dayora.assistant.max-tokens:700}") int maxTokens,
-                            @Value("${dayora.ai.timeout-seconds:60}") long timeoutSeconds) {
-        this.llm = llm;
+                            JdbcTemplate jdbc, AppClock clock) {
+        this.model = model;
         this.usage = usage;
         this.toolbox = toolbox;
         this.transactions = transactions;
@@ -88,9 +69,6 @@ public class AssistantService {
         this.users = users;
         this.jdbc = jdbc;
         this.clock = clock;
-        this.tier = tier;
-        this.maxTokens = maxTokens;
-        this.timeoutSeconds = timeoutSeconds;
     }
 
     public record ChatRequest(@NotBlank @Size(max = 1000) String message) {
@@ -146,12 +124,17 @@ public class AssistantService {
 
     public UsageDto usage(UUID userId) {
         AiUsage.Today t = usage.today(userId);
-        return new UsageDto(llm.enabled(), t.used(), t.limit(), t.cached());
+        return new UsageDto(model.enabled(), t.used(), t.limit(), t.cached());
     }
 
     // ------------------------------------------------------------------ chatting
 
     public ChatReply chat(UUID userId, String message) {
+        return chat(userId, message, part -> { });
+    }
+
+    /** @param onText gets the answer in parts while the model writes it (E27-02); the reply has the final text */
+    public ChatReply chat(UUID userId, String message, Consumer<String> onText) {
         String text = message == null ? "" : message.strip();
         if (text.isEmpty() || text.length() > 1000) {
             throw new BadRequestException("MESSAGE_LENGTH", "Write a message of 1 to 1000 characters.");
@@ -160,35 +143,34 @@ public class AssistantService {
         save(userId, "USER", text, null, List.of());
 
         UserTools tools = toolbox.forUser(userId);
-        String source;
-        String answer;
-        if (!llm.enabled()) {
-            source = "RULES";
-            answer = RuleAssistant.answer(text, tools, clock.today());
-        } else {
-            String key = AiUsage.key(userId, "assistant", clock.today().toString(), dataVersion(userId),
-                    text.toLowerCase(Locale.ROOT));
-            Optional<String> hit = history.isEmpty() || isStandalone(text) ? usage.cached(userId, key) : Optional.empty();
-            if (hit.isPresent()) {
+        String source = "RULES";
+        String answer = null;
+        String note = "";
+        if (model.enabled()) {
+            String key = AiUsage.key(userId, "assistant-2", clock.today().toString(), text.toLowerCase(Locale.ROOT));
+            boolean reusable = history.isEmpty() || isStandalone(text);
+            Optional<String> saved = reusable ? savedAnswer(userId, key, tools) : Optional.empty();
+            if (saved.isPresent()) {
                 source = "CACHE";
-                answer = hit.get();
+                answer = saved.get();
             } else if (!usage.tryAcquire(userId)) {
                 source = "LIMIT";
-                answer = RuleAssistant.answer(text, tools, clock.today())
-                        + "\n\n(You have used today's AI answers, so this one comes from DayOra's built-in rules.)";
+                note = "\n\n(You have used today's AI answers, so this one comes from DayOra's built-in rules.)";
             } else {
-                Optional<String> ai = askModel(userId, history, text, tools);
-                if (ai.isPresent()) {
+                tools = toolbox.forUser(userId);
+                answer = model.ask(names(userId), history, text, tools, onText).orElse(null);
+                AnthropicLlmGateway.count("assistant", answer != null);
+                if (answer != null) {
                     source = "AI";
-                    answer = ai.get();
-                    if (tools.proposals().isEmpty()) {
-                        usage.store(userId, key, answer);
+                    if (reusable && tools.proposals().isEmpty()) {
+                        usage.store(userId, key, json(new SavedAnswer(answer, tools.calls())));
                     }
-                } else {
-                    source = "RULES";
-                    answer = RuleAssistant.answer(text, tools, clock.today());
                 }
             }
+        }
+        if (answer == null) {
+            tools = toolbox.forUser(userId); // forget what a failed model call proposed
+            answer = RuleAssistant.answer(text, tools, clock.today()) + note;
         }
         UUID id = save(userId, "ASSISTANT", answer, source, tools.used());
         List<ActionDto> actions = new ArrayList<>();
@@ -203,63 +185,25 @@ public class AssistantService {
                 usage(userId));
     }
 
+    /** An answer and the facts it was written from. */
+    private record SavedAnswer(String answer, List<UserTools.Call> calls) {
+    }
+
+    /** The answer given earlier to the same question, unless one of the facts behind it has changed since. */
+    private Optional<String> savedAnswer(UUID userId, String key, UserTools tools) {
+        return usage.cached(userId, key, reply -> {
+            try {
+                SavedAnswer s = JSON.readValue(reply, SavedAnswer.class);
+                return tools.stillTrue(s.calls()) ? Optional.of(s.answer()) : Optional.empty();
+            } catch (JsonProcessingException e) {
+                return Optional.empty();
+            }
+        });
+    }
+
     /** A question that does not depend on the turns before it, so a cached answer is safe. */
     private static boolean isStandalone(String text) {
         return !text.toLowerCase(Locale.ROOT).matches(".*\\b(it|that|this|them|those|again|instead|also)\\b.*");
-    }
-
-    /** Changes when the data behind the answers changes, so a cached answer never outlives the data. */
-    private String dataVersion(UUID userId) {
-        return jdbc.queryForObject("""
-                select concat((select max(updated_at) from transactions where user_id = ?), '|',
-                              (select count(*) from assistant_actions where user_id = ? and status = 'DONE'))""",
-                String.class, userId, userId);
-    }
-
-    String system(LocalDate today) {
-        return """
-                You are DayOra's assistant for a university student in Sri Lanka who also works. You help with money, \
-                time, studies and tasks, using only the tools for facts about the user.
-                Rules:
-                - Every number about the user (amounts, dates, free time, deadlines) must come from a tool result. \
-                Never guess or calculate a verdict yourself; for "can I afford" always call checkAffordability.
-                - To add an expense or a task call proposeExpense or proposeTask. Say it is waiting for the user to \
-                confirm; never claim it is saved.
-                - Amounts are in Sri Lankan rupees, written like Rs. 1,250.
-                - Personal details were removed and appear as [name], [email], [phone], [number]; do not ask for them.
-                - Answer in at most five short sentences or a short list. Be practical and kind; no lecturing.
-                - If a question is outside money, time, study or tasks, say briefly what you can help with.
-                Today is %s (%s), time zone %s.""".formatted(today, today.getDayOfWeek(), clock.zone());
-    }
-
-    private Optional<String> askModel(UUID userId, List<Message> history, String text, UserTools tools) {
-        AnthropicChatModel model = llm.chatModel(tier, maxTokens);
-        if (model == null) {
-            return Optional.empty();
-        }
-        List<String> names = names(userId);
-        List<Message> msgs = new ArrayList<>();
-        msgs.add(new SystemMessage(system(clock.today())));
-        for (Message m : history) {
-            String clean = PrivacyFilter.clean(m.getText(), names).text();
-            msgs.add(m instanceof UserMessage ? new UserMessage(clean) : new AssistantMessage(clean));
-        }
-        msgs.add(new UserMessage(PrivacyFilter.clean(text, names).text()));
-        tools.privacy(names);
-        AnthropicChatOptions options = AnthropicChatOptions.builder().model(llm.modelFor(tier)).maxTokens(maxTokens)
-                .toolCallbacks(ToolCallbacks.from(tools)).build();
-        try {
-            ChatResponse r = CompletableFuture.supplyAsync(() -> model.call(new Prompt(msgs, options)))
-                    .get(timeoutSeconds, TimeUnit.SECONDS);
-            String out = r == null || r.getResult() == null ? "" : r.getResult().getOutput().getText();
-            return out == null || out.isBlank() ? Optional.empty() : Optional.of(out.strip());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return Optional.empty();
-        } catch (Exception e) {
-            log.warn("Assistant model call failed: {}", e.toString());
-            return Optional.empty();
-        }
     }
 
     private List<String> names(UUID userId) {

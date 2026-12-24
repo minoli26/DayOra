@@ -18,7 +18,7 @@ export function AuthLayout({ title, subtitle, children, footer }: {
 }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-teal-600 via-teal-700 to-indigo-800 p-12 text-white lg:flex lg:flex-col">
+      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-teal-700 via-teal-700 to-indigo-800 p-12 text-white lg:flex lg:flex-col">
         <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-32 -right-16 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" aria-hidden />
         <div className="relative flex items-center gap-2.5">
@@ -38,13 +38,13 @@ export function AuthLayout({ title, subtitle, children, footer }: {
                 </span>
                 <span>
                   <span className="block font-semibold">{t}</span>
-                  <span className="block text-sm text-white/75">{text}</span>
+                  <span className="block text-sm text-white/90">{text}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-white/60">Built for students and young professionals living away from home.</p>
+        <p className="relative text-xs text-white/90">Built for students and young professionals living away from home.</p>
       </aside>
 
       <main className="flex items-center justify-center px-4 py-10 sm:px-8">

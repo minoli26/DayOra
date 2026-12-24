@@ -5,6 +5,7 @@ import { Badge, Button, Card, ProgressBar } from '@/components/ui';
 import { formatDate, formatTime } from '@/lib/format';
 import { assessmentApi, STATUS_LABEL, STATUS_TONE, type Assignment, type AssignmentStatus } from '../api';
 import { CountdownBadge } from './Countdown';
+import { textTint } from '@/lib/tint';
 
 const NEXT: Partial<Record<AssignmentStatus, { to: AssignmentStatus; label: string }>> = {
   NOT_STARTED: { to: 'IN_PROGRESS', label: 'Start' },
@@ -28,7 +29,7 @@ export function AssignmentCard({ assignment: a, onEdit, onGrade }: { assignment:
     <Card className="border-l-4" style={{ borderLeftColor: a.module?.color ?? '#64748b' }}>
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1 basis-full sm:basis-0">
-          <p className="text-xs font-semibold" style={{ color: a.module?.color }}>{a.module?.code}</p>
+          <p className="text-xs font-semibold" style={textTint(a.module?.color)}>{a.module?.code}</p>
           <h3 className="font-semibold leading-snug">{a.title}</h3>
           <p className="mt-1 text-xs text-muted">Due {formatDate(a.dueAt, { weekday: 'short', day: 'numeric', month: 'short' })} {formatTime(a.dueAt)} - {a.weight}% of module{a.effortHours ? ` - ~${a.effortHours} h` : ''} - difficulty {a.difficulty}/5</p>
         </div>
@@ -48,11 +49,11 @@ export function AssignmentCard({ assignment: a, onEdit, onGrade }: { assignment:
       {open && (
         <div className="mt-2 flex flex-col gap-1">
           {a.subtasks.map((s) => (
-            <div key={s.id} className="group flex items-center gap-2 text-sm">
+            <div key={s.id} className="flex items-center gap-2 text-sm">
               <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--brand))]" checked={s.done} aria-label={s.title}
                      onChange={(e) => toggle.mutate({ id: s.id, title: s.title, done: e.target.checked })} />
               <span className={s.done ? 'text-muted line-through' : ''}>{s.title}</span>
-              <button type="button" className="ml-auto opacity-0 group-hover:opacity-100" aria-label={`Remove ${s.title}`} onClick={() => remove.mutate(s.id)}>
+              <button type="button" className="ml-auto rounded p-1" aria-label={`Remove ${s.title}`} onClick={() => remove.mutate(s.id)}>
                 <Trash2 className="h-3.5 w-3.5 text-muted" />
               </button>
             </div>

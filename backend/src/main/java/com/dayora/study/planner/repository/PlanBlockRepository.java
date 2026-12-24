@@ -19,6 +19,8 @@ public interface PlanBlockRepository extends JpaRepository<PlanBlock, UUID> {
 
     List<PlanBlock> findByUserIdAndEndAtAfterOrderByStartAt(UUID userId, Instant after);
 
+    List<PlanBlock> findByUserIdAndItemId(UUID userId, UUID itemId);
+
     List<PlanBlock> findByUserIdAndIdIn(UUID userId, Collection<UUID> ids);
 
     boolean existsByUserIdAndStatus(UUID userId, PlanBlock.Status status);

@@ -2,20 +2,21 @@ package com.dayora.study.rag.quiz.service;
 
 import com.dayora.common.exception.BadRequestException;
 import com.dayora.common.exception.NotFoundException;
-import com.dayora.study.academic.service.AcademicService;
+import com.dayora.common.time.AppClock;
 import com.dayora.study.academic.service.AcademicService.ModuleRef;
-import com.dayora.study.rag.index.ChunkStore;
+import com.dayora.study.academic.service.AcademicService;
 import com.dayora.study.rag.index.ChunkStore.Hit;
 import com.dayora.study.rag.index.ChunkStore.StoredChunk;
+import com.dayora.study.rag.index.ChunkStore;
 import com.dayora.study.rag.index.Retriever;
-import com.dayora.study.rag.quiz.domain.Quiz;
 import com.dayora.study.rag.quiz.domain.Quiz.Difficulty;
 import com.dayora.study.rag.quiz.domain.Quiz.GeneratedBy;
-import com.dayora.study.rag.quiz.domain.QuizAnswer;
+import com.dayora.study.rag.quiz.domain.Quiz;
 import com.dayora.study.rag.quiz.domain.QuizAnswer.MarkedBy;
+import com.dayora.study.rag.quiz.domain.QuizAnswer;
 import com.dayora.study.rag.quiz.domain.QuizAttempt;
-import com.dayora.study.rag.quiz.domain.QuizQuestion;
 import com.dayora.study.rag.quiz.domain.QuizQuestion.Kind;
+import com.dayora.study.rag.quiz.domain.QuizQuestion;
 import com.dayora.study.rag.quiz.repository.QuizAnswerRepository;
 import com.dayora.study.rag.quiz.repository.QuizAttemptRepository;
 import com.dayora.study.rag.quiz.repository.QuizQuestionRepository;
@@ -25,14 +26,9 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
-import com.dayora.common.time.AppClock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -43,6 +39,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * E12-04 to E12-06: generate quizzes from indexed lecture materials, take and grade them, keep the history, turn
@@ -67,12 +68,13 @@ public class QuizService {
     private final ShortAnswerMarker marker;
     private final MistakeCards mistakes;
     private final JdbcTemplate jdbc;
+    private final TransactionTemplate tx;
     private final AppClock clock;
 
     public QuizService(QuizRepository quizzes, QuizQuestionRepository questions, QuizAttemptRepository attempts,
                        QuizAnswerRepository answers, AcademicService academic, ChunkStore chunks, Retriever retriever,
                        AiQuizWriter ai, LocalQuizWriter local, ShortAnswerMarker marker, MistakeCards mistakes,
-                       JdbcTemplate jdbc, AppClock clock) {
+                       JdbcTemplate jdbc, PlatformTransactionManager tx, AppClock clock) {
         this.quizzes = quizzes;
         this.questions = questions;
         this.attempts = attempts;
@@ -85,6 +87,7 @@ public class QuizService {
         this.marker = marker;
         this.mistakes = mistakes;
         this.jdbc = jdbc;
+        this.tx = new TransactionTemplate(tx);
         this.clock = clock;
     }
 
@@ -149,7 +152,7 @@ public class QuizService {
 
     // ---- generate (E12-04) ----
 
-    @Transactional
+    /** Only saving runs in a transaction: a database connection must not wait for the AI. */
     public QuizView generate(UUID userId, GenerateRequest req) {
         ModuleRef module = academic.requireModule(userId, req.moduleId());
         int count = req.count() == null ? 8 : req.count();
@@ -158,19 +161,20 @@ public class QuizService {
         String topic = req.topic() == null || req.topic().isBlank() ? null : req.topic().strip();
         List<UUID> materialIds = req.materialIds() == null ? List.of() : req.materialIds();
 
-        List<StoredChunk> source;
+        List<StoredChunk> found;
         if (topic != null) {
             List<Hit> hits = retriever.search(userId, topic, module.id(), materialIds, Math.max(8, count));
             if (hits.isEmpty()) {
                 throw new BadRequestException("NOTHING_FOUND", "Nothing in your notes for this module matches \""
                         + topic + "\". Try another topic or leave it empty.");
             }
-            source = hits.stream().map(h -> new StoredChunk(h.chunkId(), h.materialId(), h.materialTitle(),
+            found = hits.stream().map(h -> new StoredChunk(h.chunkId(), h.materialId(), h.materialTitle(),
                     h.moduleId(), h.seq(), h.pageFrom(), h.pageTo(), h.content())).toList();
         } else {
-            source = spread(chunks.chunks(userId, module.id(), materialIds), AiQuizWriter.MAX_SOURCES,
+            found = spread(chunks.chunks(userId, module.id(), materialIds), AiQuizWriter.MAX_SOURCES,
                     clock.now().toEpochMilli());
         }
+        List<StoredChunk> source = found;
         if (source.isEmpty()) {
             throw new BadRequestException("NO_INDEXED_MATERIALS", "No indexed lecture notes yet. Upload a PDF, slides or "
                     + "a Word file to this module and wait until it shows \"Ready\".");
@@ -201,15 +205,21 @@ public class QuizService {
             throw new BadRequestException("NOT_ENOUGH_CONTENT", "Your notes do not have enough definitions or facts "
                     + "for a quiz yet. Add more material or choose more files.");
         }
+        GeneratedBy by = usedAi && usedLocal ? GeneratedBy.MIXED : usedAi ? GeneratedBy.AI : GeneratedBy.LOCAL;
+        List<QuestionDraft> ready = drafts;
+        return tx.execute(t -> save(userId, module, topic, difficulty, by, title(module, topic, source), ready));
+    }
 
+    private QuizView save(UUID userId, ModuleRef module, String topic, Difficulty difficulty, GeneratedBy by,
+                          String title, List<QuestionDraft> drafts) {
         Quiz quiz = new Quiz();
         quiz.setUserId(userId);
         quiz.setModuleId(module.id());
         quiz.setTopic(topic);
         quiz.setDifficulty(difficulty);
-        quiz.setGeneratedBy(usedAi && usedLocal ? GeneratedBy.MIXED : usedAi ? GeneratedBy.AI : GeneratedBy.LOCAL);
+        quiz.setGeneratedBy(by);
         quiz.setQuestionCount(drafts.size());
-        quiz.setTitle(title(module, topic, source));
+        quiz.setTitle(title);
         quizzes.save(quiz);
         int seq = 0;
         List<QuizQuestion> saved = new ArrayList<>();
@@ -299,7 +309,7 @@ public class QuizService {
 
     // ---- take and grade (E12-05) ----
 
-    @Transactional
+    /** Only saving runs in a transaction: a database connection must not wait for the AI. */
     public AttemptResult submit(UUID userId, UUID quizId, SubmitRequest req) {
         Quiz quiz = get(userId, quizId);
         ModuleRef module = academic.requireModule(userId, quiz.getModuleId());
@@ -323,10 +333,14 @@ public class QuizService {
         boolean useAi = req.aiMarking() == null || req.aiMarking();
         Map<String, ShortAnswerMarker.Mark> marks = marker.mark(userId, shortItems.stream()
                 .filter(i -> i.given() != null && !i.given().isBlank()).toList(), useAi);
+        return tx.execute(t -> save(userId, quiz, module, qs, given, marks));
+    }
 
+    private AttemptResult save(UUID userId, Quiz quiz, ModuleRef module, List<QuizQuestion> qs,
+                               Map<UUID, AnswerInput> given, Map<String, ShortAnswerMarker.Mark> marks) {
         QuizAttempt attempt = new QuizAttempt();
         attempt.setUserId(userId);
-        attempt.setQuizId(quizId);
+        attempt.setQuizId(quiz.getId());
         attempt.setModuleId(quiz.getModuleId());
         attempt.setCompletedAt(clock.now());
         attempt.setTotal(qs.size());

@@ -1,5 +1,8 @@
 package com.dayora.common.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.core.jackson.ModelResolver;
+import io.swagger.v3.core.jackson.TypeNameResolver;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -20,5 +23,20 @@ public class OpenApiConfig {
                 .components(new Components().addSecuritySchemes("bearerAuth",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
+    }
+
+    /**
+     * Several modules have a nested {@code TaskRequest} or {@code Settings}. By simple name one would replace the
+     * other in the documentation, so nested types are called {@code WorkTaskService.TaskRequest} and so on.
+     */
+    @Bean
+    ModelResolver modelResolver(ObjectMapper mapper) {
+        return new ModelResolver(mapper, new TypeNameResolver() {
+            @Override
+            protected String getNameOfClass(Class<?> type) {
+                Class<?> outer = type.getEnclosingClass();
+                return outer == null ? type.getSimpleName() : getNameOfClass(outer) + "." + type.getSimpleName();
+            }
+        });
     }
 }

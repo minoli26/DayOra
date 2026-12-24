@@ -266,7 +266,7 @@ public class SharedExpenseService {
         requireActiveGroup(userId, groupId);
         SharedExpense e = expenses.findByIdAndGroupId(expenseId, groupId)
                 .orElseThrow(() -> new NotFoundException("Shared expense"));
-        SharedExpenseShare s = shares.findBySharedExpenseIdAndUserId(e.getId(), userId)
+        SharedExpenseShare s = shares.lockShare(e.getId(), userId)
                 .orElseThrow(() -> new BadRequestException("NOT_IN_SPLIT", "You are not part of this split"));
         if (s.getTransactionId() != null) {
             throw new ConflictException("ALREADY_RECORDED", "Your share is already in your expenses");

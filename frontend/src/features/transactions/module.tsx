@@ -1,17 +1,15 @@
 import { Receipt, Tags, Wallet } from 'lucide-react';
 import type { FeatureModule } from '@/app/registry';
-import { TransactionsPage } from './pages/TransactionsPage';
-import { CategoriesPage } from './pages/CategoriesPage';
-import { WalletsPage } from './pages/WalletsPage';
 import { MoneyWidget } from './widgets/MoneyWidget';
+import { lazyPage } from '@/app/lazyPage';
 
 /** E02 Finance - transactions, categories, wallets, quick-add and receipts. */
 const transactionsModule: FeatureModule = {
   id: 'transactions',
   routes: [
-    { path: 'transactions', element: <TransactionsPage /> },
-    { path: 'categories', element: <CategoriesPage /> },
-    { path: 'wallets', element: <WalletsPage /> },
+    { path: 'transactions', element: lazyPage(() => import('./pages/TransactionsPage'), 'TransactionsPage') },
+    { path: 'categories', element: lazyPage(() => import('./pages/CategoriesPage'), 'CategoriesPage') },
+    { path: 'wallets', element: lazyPage(() => import('./pages/WalletsPage'), 'WalletsPage') },
   ],
   nav: [
     { to: '/transactions', label: 'Transactions', description: 'Every income and expense', icon: Receipt, order: 100, mobile: true, section: 'finance' },

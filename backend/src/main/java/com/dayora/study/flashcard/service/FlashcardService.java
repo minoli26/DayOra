@@ -115,10 +115,7 @@ public class FlashcardService {
 
     @Transactional
     public void deleteDeck(UUID userId, UUID id) {
-        Deck d = deck0(userId, id);
-        cards.findByDeckIdOrderByCreatedAtAsc(id).stream().filter(c -> c.getImageKey() != null)
-                .forEach(c -> storage.delete(userId, c.getImageKey()));
-        decks.delete(d);
+        decks.delete(deck0(userId, id));
     }
 
     // ---------- cards ----------
@@ -152,11 +149,7 @@ public class FlashcardService {
 
     @Transactional
     public void deleteCard(UUID userId, UUID id) {
-        Flashcard c = card(userId, id);
-        if (c.getImageKey() != null) {
-            storage.delete(userId, c.getImageKey());
-        }
-        cards.delete(c);
+        cards.delete(card(userId, id));
     }
 
     @Transactional(readOnly = true)
@@ -173,10 +166,7 @@ public class FlashcardService {
     public CardDto setImage(UUID userId, UUID id, String key) {
         Flashcard c = card(userId, id);
         if (key != null) {
-            storage.requireOwned(userId, key);
-        }
-        if (c.getImageKey() != null && !c.getImageKey().equals(key)) {
-            storage.delete(userId, c.getImageKey());
+            storage.requireUploadedImage(userId, "flashcards", key);
         }
         c.setImageKey(key);
         return toDto(c);

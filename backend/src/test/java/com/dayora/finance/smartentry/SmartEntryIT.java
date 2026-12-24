@@ -2,6 +2,7 @@ package com.dayora.finance.smartentry;
 
 import com.dayora.finance.smartentry.ocr.OcrEngine;
 import com.dayora.support.AbstractIntegrationTest;
+import com.dayora.support.FakeS3;
 import com.dayora.support.TestUsers;
 import com.dayora.support.TestUsers.TestUser;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -132,7 +133,7 @@ class SmartEntryIT extends AbstractIntegrationTest {
                 Bread        180.00
                 TOTAL        630.00
                 """);
-        MockMultipartFile photo = new MockMultipartFile("file", "r.png", "image/png", new byte[] {1, 2, 3});
+        MockMultipartFile photo = new MockMultipartFile("file", "r.png", "image/png", FakeS3.PNG);
         JsonNode s = call(multipart("/api/smart-entry/receipt").file(photo), null, 200);
         assertThat(s.get("parser").asText()).isEqualTo("RECEIPT");
         assertThat(s.get("source").asText()).isEqualTo("RECEIPT");
@@ -144,6 +145,10 @@ class SmartEntryIT extends AbstractIntegrationTest {
         MockMultipartFile pdf = new MockMultipartFile("file", "r.pdf", "application/pdf", new byte[] {1});
         assertThat(call(multipart("/api/smart-entry/receipt").file(pdf), null, 400).get("code").asText())
                 .isEqualTo("UNSUPPORTED_FILE");
+
+        MockMultipartFile page = new MockMultipartFile("file", "r.png", "image/png", "<html><script>".getBytes());
+        assertThat(call(multipart("/api/smart-entry/receipt").file(page), null, 400).get("code").asText())
+                .as("not a photo, whatever the browser says").isEqualTo("UNSUPPORTED_FILE");
 
         when(ocr.available()).thenReturn(false);
         assertThat(call(multipart("/api/smart-entry/receipt").file(photo), null, 503).get("code").asText())

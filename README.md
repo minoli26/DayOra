@@ -4,37 +4,37 @@
 
 **Smart Personal Life Management System** - manage your money, organise your time, balance your life.
 
-DayOra is a responsive web app (installable PWA later in Sprint 3) for university students and young
-professionals living away from home. It brings a budget manager, a study planner and a work/task manager
-together and connects them through a Smart Life Balance Engine.
+DayOra is a responsive web app for university students and young professionals living away from home. It can be
+installed on a phone and works offline. It brings a budget manager, a study planner and a work/task manager together and
+connects them through a Smart Life Balance Engine.
 
-## Sprint 1 scope (this code)
+## What it does
 
-| Epic | What works |
-|------|------------|
-| E00 Project setup | Mono-repo, Spring Boot 3 / Java 21 backend, React 18 + TS + Vite + Tailwind frontend, PostgreSQL + pgvector with Flyway, Redis cache, S3-compatible storage (SeaweedFS locally), Docker Compose, GitHub Actions, design system |
-| E30 Analysis | User survey kit, refined user stories, use case / class / sequence / architecture diagrams |
-| E01 Auth & profile | Register, JWT login + refresh rotation, logout, password reset by email, protected routes, onboarding wizard, profile & theme settings, per-user data isolation, ADMIN role |
-| E02 Transactions | Expenses & income, default Sri Lankan category tree, custom categories, edit/delete, filtered history grouped by day, wallets & transfers, one-tap favourites, receipt photos |
-| E03 Budgets | Weekly/monthly budgets, progress colours, 50/80/100% alerts (in-app), rollover, suggested budgets |
-| E04 Recurring | Recurring payments & income, auto-generated bills, mark paid, due-date reminders, upcoming list + calendar |
-| E05 Savings goals | Goals, contribute/withdraw, required per month, on-track status |
-| E06 Shared expenses | Roommate groups with email invites, equal/amount/percent splits, balances, simplified debts, settle up |
-| E07 Reports | Category donut, trend with budget line, month comparison, 7x24 heatmap, income vs expense + savings rate, PDF and CSV export |
+| Area | Features | Epics |
+|------|----------|-------|
+| Money | Expenses and income, wallets, budgets with alerts, recurring bills, savings goals, shared expenses, reports, entry by text, voice or receipt photo | E02-E08 |
+| Study | Semesters, timetable, assignments, exams, focus timer, lecture notes, quizzes and flashcards from your notes, progress and GPA | E09-E14 |
+| Work and personal | Projects, task board, meetings, shifts, time tracking, to-dos, routines, habits, shopping list | E15-E17 |
+| Together | One calendar with conflict check, reminders, push and email, Today page | E18-E20 |
+| Smart Life Balance Engine | Insights, safe to spend, unusual expenses, automatic study planner, time and money, life balance score, assistant | E21-E27 |
+| Everywhere | Offline use, dark mode, data download, account deletion | E28-E29 |
+
+All 31 epics are built. What was checked and what is still open: [release decision](docs/audit/release-decision.md).
 
 ## Tech stack
 
 Follows the project proposal (Section 10). See [docs/tech-stack.md](docs/tech-stack.md) for where each technology
-is used and which sprint introduces the rest.
+is used.
 
 | Layer | Technology |
 |-------|------------|
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, Zustand, React Router, Recharts, FullCalendar |
 | Backend | Java 21, Spring Boot 3.5, Spring Security + JWT (jjwt) + BCrypt, Spring Data JPA, Bean Validation, Spring Scheduler, Spring Cache |
 | Data | PostgreSQL 16 + pgvector, Flyway, Redis, S3 (SeaweedFS in dev) |
-| Analytics | Apache Commons Math (trend regression), OpenPDF (PDF reports) |
-| Testing | JUnit 5, Mockito, Testcontainers, Vitest, React Testing Library |
-| DevOps | Docker, Docker Compose, GitHub Actions, OpenAPI / Swagger UI |
+| AI and analytics | Spring AI with Claude (optional), Tribuo, Apache Commons Math, Tesseract, Apache Tika / PDFBox, OpenPDF |
+| Real-time and offline | WebSocket (STOMP), Web Push, Workbox, IndexedDB |
+| Testing | JUnit 5, Mockito, Testcontainers, Vitest, React Testing Library, Playwright |
+| DevOps | Docker, Docker Compose, GitHub Actions, AWS templates, OpenAPI / Swagger UI |
 
 ## Run everything with Docker
 
@@ -54,6 +54,22 @@ test inbox. Its data is in the volume `dayora_data`.
 | <http://localhost:3000> | DayOra web app |
 | <http://localhost:8091/swagger-ui.html> | API docs (dev profile) |
 | <http://localhost:8026> | Mailpit - password reset emails land here |
+
+## Settings
+
+All settings have defaults for local use. Copy `.env.example` to `.env` to change them.
+
+| Variable | Meaning |
+|----------|---------|
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Database login. Choose the password before the first start |
+| `JWT_SECRET` | Key for the login tokens, at least 32 characters. **Always set your own outside of your computer** |
+| `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` | Address of the web app |
+| `S3_PUBLIC_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | File storage; the browser must reach the address |
+| `ANTHROPIC_API_KEY`, `DAYORA_AI_MODEL` | Optional. Without a key, built-in rules answer |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional keys for push messages; made automatically |
+| `RATE_LIMIT_REQUESTS`, `LOGIN_ATTEMPTS`, `TRUSTED_PROXY`, ... | Limits against abuse |
+| `DB_POOL_SIZE`, `DB_CONNECTION_TIMEOUT_MS` | Database connections and waiting time |
+| `SPRING_PROFILES_ACTIVE` | `dev` (with API docs) or `prod` |
 
 ## Develop locally
 
@@ -77,6 +93,15 @@ cd backend && mvn verify      # unit tests (*Test) + integration tests (*IT) wit
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
+In the browser, with the container running (demo data loaded):
+
+```bash
+cd frontend
+npx playwright install chromium firefox webkit
+npx playwright test -c e2e/playwright.config.ts     # phone, tablet and desktop, offline, main flows
+npx playwright test -c e2e/browsers.config.ts       # three browsers
+```
+
 CI runs the same commands on every push ([ci.yml](.github/workflows/ci.yml)). Each feature branch also has its own
 workflow that runs only that epic's tests (see `.github/workflows/eXX-*.yml`).
 
@@ -89,20 +114,33 @@ backend/                     Spring Boot modular monolith
     auth/                    E01
     finance/transaction/     E02     finance/budget/  E03     finance/recurring/ E04
     finance/savings/         E05     finance/shared/  E06     finance/report/    E07
-    notification/            in-app notifications (E03, extended in E19)
-    study, work, personal, calendar, insight, ai   later sprints
-  src/main/resources/db/migration/   V1 baseline, V2 auth, V3 transactions ... V7 shared
+    finance/smartentry/      E08     study/  E09-E14, planner E24     work/  E15-E16     personal/  E17
+    calendar/                E18     notification/  E19     today/  E20     insight/  E21     cashflow/  E22
+    analytics/               E23     timemoney/  E25     balance/  E26     assistant/, ai/  E27     sync/  E28
+    account/                 E29     evaluation/, demo/  reports and demo data
+  src/main/resources/db/migration/   V1 to V36; never change a file that was already used
 frontend/                    React app
   src/app/                   shell: router, layout, feature registry
   src/components/ui/         design system components
   src/features/<feature>/    one folder per epic; registers itself through module.tsx
-docs/                        ER model, API standards, design system, diagrams, requirements
+docs/                        see below
+deploy/, scripts/            AWS templates, backup, restore, load test
 ```
 
 Features never edit shared files: each backend module is its own package plus its own Flyway migration, and each
 frontend feature registers routes, menu items and dashboard widgets from its own `module.tsx`.
 
+## Documentation
+
+| Topic | Document |
+|-------|----------|
+| For users | [User guide](docs/user-guide.md) |
+| Architecture, tables, API | [Architecture](docs/diagrams/architecture.md), [ER model](docs/er-model.md), [API](docs/api/README.md), [API standards](docs/api-standards.md) |
+| How each feature and formula works | [Sprint 2](docs/sprint2/README.md), [Sprint 3](docs/sprint3/README.md), [Sprint 4](docs/sprint4), [evaluation of the forecasts](docs/evaluation/ml-evaluation.md) |
+| Run it: update, rollback, restore, problems | [Operations guide](docs/operations.md), [AWS](deploy/aws/README.md) |
+| Privacy | [Privacy and data retention](docs/privacy.md) |
+| Final audit | [Release decision](docs/audit/release-decision.md), [audit](docs/audit/audit-report.md), [security](docs/audit/security-report.md), [tests](docs/audit/testing-report.md), [requirements](docs/audit/requirements-matrix.md) |
+
 ## Branches
 
-`main` <- `development` <- `feature/E##-...`. Merge order for Sprint 1:
-E00 -> E30 -> E01 -> E02 -> E03 -> E04 -> E05 -> E06 -> E07. See [CONTRIBUTING.md](CONTRIBUTING.md).
+`main` <- `development` <- `feature/E##-...`. See [CONTRIBUTING.md](CONTRIBUTING.md).

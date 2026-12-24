@@ -2,6 +2,7 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts';
 import { TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { Badge, Card, ProgressBar } from '@/components/ui';
 import type { ModuleProgress } from '../api';
+import { textTint } from '@/lib/tint';
 
 /** Score trend and current standing for one module (E14-01). */
 export function ModuleProgressCard({ p }: { p: ModuleProgress }) {
@@ -11,7 +12,7 @@ export function ModuleProgressCard({ p }: { p: ModuleProgress }) {
     <Card className="border-l-4" style={{ borderLeftColor: p.module.color }}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold" style={{ color: p.module.color }}>{p.module.code} - {p.credits} credits</p>
+          <p className="text-xs font-semibold" style={textTint(p.module.color)}>{p.module.code} - {p.credits} credits</p>
           <h3 className="font-semibold leading-snug" title={p.module.name}>{p.module.name}</h3>
         </div>
         {p.result ? <Badge tone="success">Final {p.result.letter}</Badge> : p.currentLetter && <Badge tone="brand">On track for {p.currentLetter}</Badge>}

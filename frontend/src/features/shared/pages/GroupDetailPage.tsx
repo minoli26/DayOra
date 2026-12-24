@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, HandCoins, LogOut, Plus, Receipt, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, HandCoins, Info, LogOut, Plus, Receipt, UserPlus } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorBanner, Input, Modal, Segmented, Select, Spinner } from '@/components/ui';
 import { formatDate, formatLKR } from '@/lib/format';
 import { invalidateFinance } from '@/lib/queryClient';
@@ -48,6 +48,16 @@ export function GroupDetailPage() {
           <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add shared bill</Button>
         </div>
       </div>
+
+      {group.myBalance > 0 && (
+        <p role="note" className="mb-4 flex items-start gap-2 rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+          <span>
+            You paid <b>{formatLKR(group.myBalance)}</b> for the others. DayOra counts only your own share as your expense, so your wallet
+            and safe-to-spend still include this amount until they pay you back.
+          </span>
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">

@@ -1,17 +1,15 @@
 import { CalendarClock, Gauge, Timer } from 'lucide-react';
 import type { FeatureModule } from '@/app/registry';
-import { SchedulePage } from './pages/SchedulePage';
-import { TimePage } from './pages/TimePage';
-import { WorkloadPage } from './pages/WorkloadPage';
 import { WorkloadWidget } from './widgets/WorkloadWidget';
+import { lazyPage } from '@/app/lazyPage';
 
 /** E16 Work - meetings, shifts, time logging, estimates and the combined workload view. */
 const workTimeModule: FeatureModule = {
   id: 'work-time',
   routes: [
-    { path: 'schedule', element: <SchedulePage /> },
-    { path: 'time', element: <TimePage /> },
-    { path: 'workload', element: <WorkloadPage /> },
+    { path: 'schedule', element: lazyPage(() => import('./pages/SchedulePage'), 'SchedulePage') },
+    { path: 'time', element: lazyPage(() => import('./pages/TimePage'), 'TimePage') },
+    { path: 'workload', element: lazyPage(() => import('./pages/WorkloadPage'), 'WorkloadPage') },
   ],
   nav: [
     { to: '/schedule', label: 'Schedule', description: 'Meetings and shifts in one week view', icon: CalendarClock, order: 320, section: 'work' },

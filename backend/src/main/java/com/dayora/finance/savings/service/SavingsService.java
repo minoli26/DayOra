@@ -113,16 +113,12 @@ public class SavingsService {
 
     @Transactional
     public void delete(UUID userId, UUID id) {
-        SavingsGoal g = get(userId, id);
-        if (g.getImageKey() != null) {
-            storage.delete(userId, g.getImageKey());
-        }
-        goals.delete(g);
+        goals.delete(get(userId, id));
     }
 
     @Transactional
     public GoalDto contribute(UUID userId, UUID id, ContributionRequest req) {
-        SavingsGoal g = get(userId, id);
+        SavingsGoal g = goals.lockByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Savings goal"));
         BigDecimal amount = Money.of(req.amount());
         if (req.kind() == ContributionRequest.Kind.WITHDRAW) {
             BigDecimal saved = contributions.saved(g.getId());
@@ -164,10 +160,7 @@ public class SavingsService {
     @Transactional
     public GoalDto attachImage(UUID userId, UUID id, String key) {
         SavingsGoal g = get(userId, id);
-        storage.requireOwned(userId, key);
-        if (g.getImageKey() != null && !g.getImageKey().equals(key)) {
-            storage.delete(userId, g.getImageKey());
-        }
+        storage.requireUploadedImage(userId, "goals", key);
         g.setImageKey(key);
         return toDto(g);
     }

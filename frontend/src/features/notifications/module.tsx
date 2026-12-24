@@ -4,15 +4,14 @@ import { AlarmRinger } from './components/AlarmRinger';
 import { ItemReminders } from './components/ItemReminders';
 import { LiveProvider } from './components/LiveProvider';
 import { NotificationBell } from './components/NotificationBell';
-import { ClockPage } from './pages/ClockPage';
-import { NotificationsPage } from './pages/NotificationsPage';
+import { lazyPage } from '@/app/lazyPage';
 
 /** E19 Clock, alarms, reminders and notifications. */
 const notificationsModule: FeatureModule = {
   id: 'notifications',
   routes: [
-    { path: 'notifications', element: <NotificationsPage /> },
-    { path: 'clock', element: <ClockPage /> },
+    { path: 'notifications', element: lazyPage(() => import('./pages/NotificationsPage'), 'NotificationsPage') },
+    { path: 'clock', element: lazyPage(() => import('./pages/ClockPage'), 'ClockPage') },
   ],
   nav: [
     { to: '/clock', label: 'Clock', description: 'Alarms that wake you up or start an activity', icon: AlarmClock, order: 6, section: 'main' },
